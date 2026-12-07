@@ -8,5 +8,9 @@ namespace MHWApp.Library.Model
 
         [Required]
         public required string Name { get; set; }
+
+        public ICollection<GameExtensionCategory> Categories { get; set; } = [];
+        public ICollection<GameExtensionMiscMaterial> MiscMaterials { get; set; } = [];
+        public ICollection<GameExtensionWeaponType> WeaponTypes { get; set; } = [];
     }
 }

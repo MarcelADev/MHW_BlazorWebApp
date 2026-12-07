@@ -5,18 +5,17 @@ namespace MHWApp.Client.Pages.Admin.EditCategory
 {
     public class CategoryFormModel : IValidatableObject
     {
-        private List<Category> _categoryList;
+        private readonly List<Category> _categoryList;
 
+        [Required]
         public string Name { get; set; } = string.Empty;
 
-        public bool IsInventoryCategory { get; set; } = false;
-        public bool IsWeaponCategory { get; set; } = false;
-        public bool IsArmorCategory { get; set; } = false;
-        
+        [Required]
+        public CategoryType Type { get; set; } = CategoryType.Monster;
 
-        public bool EntityAlreadyExistsFlag { get; set; } = false;
-        public bool EntityWasNullFlag { get; set; } = false;
-        public bool UnexpectedResponseFlag { get; set; } = false;
+        public bool EntityAlreadyExistsFlag { get; set; }
+        public bool EntityWasNullFlag { get; set; }
+        public bool UnexpectedResponseFlag { get; set; }
 
         public CategoryFormModel(List<Category> categoryList)
         {
@@ -26,28 +25,15 @@ namespace MHWApp.Client.Pages.Admin.EditCategory
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (EntityAlreadyExistsFlag)
-            {
-                yield return new ValidationResult("Database and Client are unsynchronized. Please reload page!", [nameof(Name)]);
-            }
+                yield return new ValidationResult("Category already exists", [nameof(Name)]);
             if (EntityWasNullFlag)
-            {
-                yield return new ValidationResult("Contradictory HTTP Response. Please contact Server Provider!", [nameof(Name)]);
-            }
+                yield return new ValidationResult("The server returned no category", [nameof(Name)]);
             if (UnexpectedResponseFlag)
-            {
-                yield return new ValidationResult("Unexpected HTTP Response. Please contact Devs!", [nameof(Name)]);
-            }
-            if (Name.Trim() == "")
-            {
-                yield return new ValidationResult("CurrentName must not be empty", [nameof(Name)]);
-            }
-            if (_categoryList != null)
-            {
-                foreach (Category category in _categoryList)
-                {
-                    if (category.Name.Equals(Name)) { yield return new ValidationResult("Category already exists", [nameof(Name)]); }
-                }
-            }
+                yield return new ValidationResult("Unexpected server response", [nameof(Name)]);
+            if (string.IsNullOrWhiteSpace(Name))
+                yield return new ValidationResult("Name must not be empty", [nameof(Name)]);
+            if (_categoryList.Any(c => c.Name.Equals(Name, StringComparison.OrdinalIgnoreCase)))
+                yield return new ValidationResult("Category already exists", [nameof(Name)]);
         }
     }
 }

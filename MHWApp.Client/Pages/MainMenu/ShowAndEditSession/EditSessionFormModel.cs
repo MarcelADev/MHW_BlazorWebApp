@@ -18,7 +18,7 @@ namespace MHWApp.Client.Pages.MainMenu.ShowAndEditSession
         {
             NewName = CurrentName = session.Name;
             NewDayCount = CurrentDayCount = session.DayCount;
-            NewMaxDays = CurrentMaxDays = session.MaxDays;
+            NewMaxDays = CurrentMaxDays = session.MaxDays ?? 0;
         }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

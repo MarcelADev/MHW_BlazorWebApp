@@ -160,7 +160,7 @@
 
         weaponTypes = await weaponProvider.GetWeaponTypesAsync();
 
-        Model = new EditSessionModalFormModel(Session.Name, Session.DayCount, Session.MaxDays);
+        Model = new EditSessionModalFormModel(Session.Name, Session.DayCount, Session.MaxDays ?? 0);
         editContext = new(Model);
         editContext.OnFieldChanged += HandleFieldChanged;
 

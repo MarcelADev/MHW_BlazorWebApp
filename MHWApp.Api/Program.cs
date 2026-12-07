@@ -330,150 +330,58 @@ app.MapGet("/images/{fileName}", async (AppDbContext dbContext, IWebHostEnvironm
 #region Endpoint: Session
 
 app.MapGet("/sessions", async (AppDbContext dbContext, ClaimsPrincipal user) =>
-    {
-        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-        if (userIdClaim == null) return Results.Unauthorized();
-
-        var playerId = int.Parse(userIdClaim.Value);
-
-        var playerSessions = await dbContext.Sessions
-            .Where(s =>
-                dbContext.Participators.Any(p => p.PlayerId == playerId && p.SessionId == s.Id))
-            .ToListAsync();
-
-        return Results.Ok(playerSessions);
-    }
-).RequireAuthorization();
-
-app.MapPost("/sessions", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, SessionCreateDTO createSessionDTO) =>
-    {
-        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-        if (userIdClaim == null) return Results.Unauthorized();
-
-        if (createSessionDTO.Participators is null || createSessionDTO.Participators.Count == 0) return Results.BadRequest();
-
-        await dbContext.Sessions.AddAsync(createSessionDTO.NewSession);
-        await dbContext.SaveChangesAsync();
-
-        foreach(var participator in createSessionDTO.Participators)
-        {
-            if (participator.PlayerId == 0) participator.PlayerId = int.Parse(userIdClaim.Value);
-            participator.SessionId = createSessionDTO.NewSession.Id;
-            await dbContext.Participators.AddAsync(participator);
-        }
-
-        await dbContext.SaveChangesAsync();
-
-        var userIds = createSessionDTO.Participators
-            .Select(p => p.PlayerId.ToString())
-            .Distinct();
-
-        foreach (var userId in userIds)
-        {
-            await hubContext.Clients.User(userId)
-                .SendAsync("ReceiveNewSession", createSessionDTO.NewSession);
-        }
-
-        return Results.Created($"/sessions/{createSessionDTO.NewSession.Id}", createSessionDTO.NewSession);
-    }
-).RequireAuthorization();
-
-app.MapPut("/sessions/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id, SessionUpdateDTO updatedSessionDTO) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is not { Value: var userId }) return Results.Unauthorized();
+    var playerId = int.Parse(userId);
 
-    var existingSession = await dbContext.Sessions.FindAsync(id);
-    if (existingSession == null) return Results.NotFound();
-
-    var isAdminOrMaster = user.IsInRole(ADMIN_ROLE) || user.IsInRole(MASTER_ROLE);
-
-    if (!string.IsNullOrWhiteSpace(updatedSessionDTO.UpdatedSession.Name)) existingSession.Name = updatedSessionDTO.UpdatedSession.Name;
-
-    if (updatedSessionDTO.UpdatedSession.MaxDays != existingSession.MaxDays &&
-        updatedSessionDTO.UpdatedSession.MaxDays >= 1)
-    {
-        existingSession.MaxDays = updatedSessionDTO.UpdatedSession.MaxDays;
-    }
-
-    if (updatedSessionDTO.UpdatedSession.DayCount != existingSession.DayCount &&
-        updatedSessionDTO.UpdatedSession.DayCount >= 1 &&
-        updatedSessionDTO.UpdatedSession.DayCount <= existingSession.MaxDays)
-    {
-        existingSession.DayCount = updatedSessionDTO.UpdatedSession.DayCount;
-    }
-
-    if (isAdminOrMaster)
-    {
-        // Remove Participators
-        if (updatedSessionDTO.RemoveParticipators.Count > 0)
-        {
-            var idsToRemove = updatedSessionDTO.RemoveParticipators.Select(p => p.Id).ToList();
-            var participatorsToRemove = await dbContext.Participators
-                .Where(p => idsToRemove.Contains(p.Id))
-                .ToListAsync();
-
-            dbContext.Participators.RemoveRange(participatorsToRemove);
-        }
-
-        // Add Participators
-        foreach (var participator in updatedSessionDTO.AddParticipators)
-        {
-            participator.SessionId = id;
-            await dbContext.Participators.AddAsync(participator);
-        }
-    }
-
-    await dbContext.SaveChangesAsync();
-
-    if (isAdminOrMaster)
-    {
-        // Notify removed participators via SignalR
-        var notifyRemovedTasks = updatedSessionDTO.RemoveParticipators
-        .Where(p => p.PlayerId > 0)
-        .Select(p => hubContext.Clients.User(p.PlayerId.ToString()).SendAsync("ReceiveDeletedParticipator", id));
-
-        await Task.WhenAll(notifyRemovedTasks);
-    }
-
-    // Notify remaining and new participators via SignalR
-    var participators = await dbContext.Participators
-                            .Where(p => p.SessionId == id)
-                            .ToListAsync();
-
-    var notifyRemainingTasks = participators
-    .Select(p => hubContext.Clients.User(p.PlayerId.ToString()).SendAsync("ReceiveUpdatedSession", existingSession));
-
-    await Task.WhenAll(notifyRemainingTasks);
-
-    return Results.NoContent();
-
+    var sessions = await dbContext.Sessions
+        .Where(s => s.Hunters.Any(h => h.UserId == playerId))
+        .ToListAsync();
+    return Results.Ok(sessions);
 }).RequireAuthorization();
 
-app.MapDelete("/sessions/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id) =>
+app.MapPost("/sessions", async (AppDbContext dbContext, ClaimsPrincipal user, SessionCreateDTO dto) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is not { Value: var userId }) return Results.Unauthorized();
 
+    await dbContext.Sessions.AddAsync(dto.NewSession);
+    await dbContext.SaveChangesAsync();
+
+    await dbContext.Hunters.AddAsync(new Hunter
+    {
+        UserId = int.Parse(userId),
+        SessionId = dto.NewSession.Id,
+        WeaponTypeId = await dbContext.WeaponTypes.Select(w => w.Id).FirstOrDefaultAsync()
+    });
+    await dbContext.SaveChangesAsync();
+    return Results.Created($"/sessions/{dto.NewSession.Id}", dto.NewSession);
+}).RequireAuthorization();
+
+app.MapPut("/sessions/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, int id, SessionUpdateDTO dto) =>
+{
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
     var session = await dbContext.Sessions.FindAsync(id);
-    if (session == null) return Results.NotFound();
+    if (session is null) return Results.NotFound();
 
-    var userIds = await dbContext.Participators
-        .Where(p => p.SessionId == id)
-        .Select(p => p.PlayerId.ToString())
-        .ToListAsync();
+    session.Name = dto.UpdatedSession.Name;
+    session.Date = dto.UpdatedSession.Date;
+    session.DayCount = dto.UpdatedSession.DayCount;
+    session.MaxDays = dto.UpdatedSession.MaxDays;
+    await dbContext.SaveChangesAsync();
+    return Results.NoContent();
+}).RequireAuthorization();
+
+app.MapDelete("/sessions/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, int id) =>
+{
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    var session = await dbContext.Sessions.FindAsync(id);
+    if (session is null) return Results.NotFound();
 
     dbContext.Sessions.Remove(session);
     await dbContext.SaveChangesAsync();
-
-    foreach (var userId in userIds)
-    {
-        await hubContext.Clients.User(userId)
-            .SendAsync("ReceiveDeletedSession", id);
-    }
-
     return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+}).RequireAuthorization();
+
 #endregion
 
 #region Endpoint: Player
@@ -498,750 +406,127 @@ app.MapGet("/players", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 
 #region Endpoint: Participator
 
-app.MapGet("/participators/{sessionId}", async (AppDbContext dbContext, ClaimsPrincipal user, int sessionId, bool user_only) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    if (user_only)
-    {
-        var playerId = int.Parse(userIdClaim.Value);
-
-        var participator = await dbContext.Participators
-            .Include(p => p.WeaponType)
-            .FirstOrDefaultAsync(p => p.PlayerId == playerId && p.SessionId == sessionId);
-
-        return Results.Ok(participator);
-    }
-    else
-    {
-        var participators = await dbContext.Participators
-            .Where(p => p.SessionId == sessionId)
-            .Include(p => p.WeaponType)
-            .Include (p => p.Player)
-            .ToListAsync();
-
-        return Results.Ok(participators);
-    }
-}
-).RequireAuthorization();
-
-//app.MapPost("/participators", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, Participator participator) =>
-//{
-//    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-//    if (userIdClaim == null) return Results.Unauthorized();
-
-//    bool exists = await dbContext.Participators.AnyAsync(p => p.SessionId == participator.Id && p.PlayerId == participator.PlayerId);
-//    if (exists) return Results.StatusCode(HTTP_STATUSCODE_CONFLICT);
-
-//    await dbContext.Participators.AddAsync(participator);
-//    await dbContext.SaveChangesAsync();
-
-//    return Results.Created($"/participators/{participator.Id}", participator);  //No SignalR needed, as Participator is only seen by the user who created it
-//}
-//).RequireAuthorization();
-
-app.MapDelete("/participators/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id) =>    // TO DO: MAKE 2ND DELETE
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var participator = await dbContext.Participators.FindAsync(id);
-    if (participator == null) return Results.NotFound();
-
-    var sessionId = participator.SessionId;
-
-    dbContext.Participators.Remove(participator);
-    await dbContext.SaveChangesAsync();
-
-    var userId = userIdClaim.Value;
-
-    if (!dbContext.Participators.Any(p => p.SessionId == sessionId))
-    {
-        var session = await dbContext.Sessions.FindAsync(sessionId);
-        if (session != null)
-        {
-            dbContext.Sessions.Remove(session);
-            await dbContext.SaveChangesAsync();
-
-            await hubContext.Clients.User(userId).SendAsync("ReceiveDeletedSession", sessionId);
-        }
-    }
-    else
-    {
-        await hubContext.Clients.User(userId).SendAsync("ReceiveDeletedParticipator", sessionId);
-    }
-
-    return Results.NoContent();
-}).RequireAuthorization();
-
 #endregion
 
 #region Endpoint: Participator Inventory Entry
 
-//app.MapGet("/participator/inventoryEntry", async (int sessionId, AppDbContext dbContext, ClaimsPrincipal user) => 
-//    {
-//        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-
-//        if (userIdClaim == null) return Results.Unauthorized();
-
-//        var userId = int.Parse(userIdClaim.Value);
-
-//        var session = await dbContext.Sessions
-//        .FirstOrDefaultAsync(s => s.Id == sessionId && dbContext.Participators.Any(p => p.PlayerId == userId && p.SessionId == sessionId));
-
-//        if (session == null) return Results.Unauthorized();
-
-//        //TODO
-//    }
-//);
-
 #endregion
 
 #region Endpoint: Category + Armor + InventoryEntry
-app.MapPost("/categoriesArmorsInventoryEntries", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, CreateCategoryArmorInventoryEntryDTO dto) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    bool categoryExists = await dbContext.Categories.AnyAsync(c => c.Name == dto.Name);
-    if (categoryExists) return Results.Conflict();
-
-    Category newCategory = new()
-    {
-        Id = 0,
-        Name = dto.Name
-    };
-
-    await dbContext.Categories.AddAsync(newCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewCategory", newCategory);
-
-    bool addArmorSet = dto.ArmorSet is not null && dto.ArmorSet.Count == 3 && dto.GeneralGameExtensionId is not null;
-
-    // check if all 3 armor types are present and unique
-    if (addArmorSet)
-    {
-        List<ArmorType> armorTypes = [];
-
-        foreach (var armorModel in dto.ArmorSet!)
-        {
-            if (armorTypes.Contains(armorModel.ArmorType))
-                addArmorSet = false;
-            else
-                armorTypes.Add(armorModel.ArmorType);
-        }
-    }
-    
-    if (addArmorSet)
-    {
-        ArmorCategory newArmorCategory = new()
-        {
-            Id = 0,
-            CategoryId = newCategory.Id,
-            Order = ORDER_DEFAULT_VALUE
-        };
-        await dbContext.ArmorCategories.AddAsync(newArmorCategory);
-        await dbContext.SaveChangesAsync();
-
-        await hubContext.Clients.All.SendAsync("ReceiveNewArmorCategory", newArmorCategory);
-
-        foreach (var armorModel in dto.ArmorSet!)
-        {
-            Armor armor = new()
-            {
-                Id = 0,
-                Name = armorModel.Name,
-                //ArmorType = armorModel.ArmorType,
-                ArmorCategoryId = newArmorCategory.Id,
-                GameExtensionId = (int)dto.GeneralGameExtensionId!,
-                Order = ORDER_DEFAULT_VALUE
-            };
-
-            await dbContext.Armors.AddAsync(armor);
-            await dbContext.SaveChangesAsync();
-
-            await hubContext.Clients.All.SendAsync("ReceiveNewArmor", armor);
-        }
-    }
-
-    bool addInventoryEntries = dto.InventoryEntries is not null && dto.InventoryEntries.Count > 0;
-
-    if (addInventoryEntries)
-    {
-        InventoryEntryCategory newInventoryEntryCategory = new()
-        {
-            Id = 0,
-            CategoryId = newCategory.Id,
-            Order = ORDER_DEFAULT_VALUE
-        };
-
-        await dbContext.InventoryEntryCategories.AddAsync(newInventoryEntryCategory);
-        await dbContext.SaveChangesAsync();
-
-        await hubContext.Clients.All.SendAsync("ReceiveNewInventoryCategory", newInventoryEntryCategory);
-
-        foreach (InventoryEntryModel inventoryEntryModel in dto.InventoryEntries!)
-        {
-            if (await dbContext.InventoryEntries.AnyAsync(ie => ie.Name == inventoryEntryModel.Name))
-            {
-                var existingInventoryEntry = await dbContext.InventoryEntries.FirstAsync(ie => ie.Name == inventoryEntryModel.Name);
-                existingInventoryEntry.InventoryEntryCategories.Add(newInventoryEntryCategory);
-
-                await dbContext.SaveChangesAsync();
-
-                await hubContext.Clients.All.SendAsync("ReceiveUpdatedInventoryEntry", existingInventoryEntry);
-            }
-            else
-            { 
-                InventoryEntry inventoryEntry = new()
-                {
-                    Id = 0,
-                    Name = inventoryEntryModel.Name,
-                    GameExtensionId = inventoryEntryModel.GameExtension.Id,
-                    InventoryEntryCategories = [newInventoryEntryCategory],
-                    Order = ORDER_DEFAULT_VALUE
-                };
-
-                await dbContext.InventoryEntries.AddAsync(inventoryEntry);
-                await dbContext.SaveChangesAsync();
-
-                await hubContext.Clients.All.SendAsync("ReceiveNewInventoryEntry", inventoryEntry);
-            }
-        }
-    }
-
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 #endregion
 
 #region Endpoint: Category
 
 app.MapGet("/categories", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
 
     var categories = await dbContext.Categories
-        .Include(c => c.InventoryEntryCategory)
-        .Include(c => c.WeaponCategory)
-        .Include(c => c.ArmorCategory)
+        .Include(c => c.Monster)
+        .Include(c => c.MiscCategory)
+        .Include(c => c.ArmorSet)
+        .ThenInclude(a => a!.Bonus)
         .ToListAsync();
 
     return Results.Ok(categories);
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapGet("/categories/inventoryentries", async (AppDbContext dbContext, ClaimsPrincipal user) =>
+app.MapPost("/categories", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, CategoryCreateDTO dto) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    if (await dbContext.Categories.AnyAsync(c => c.Name == dto.NewCategory.Name)) return Results.Conflict();
 
-    var inventoryCategories = await dbContext.InventoryEntryCategories
-    .Include(ic => ic.Category)
-    .ToListAsync();
-
-    return Results.Ok(inventoryCategories);
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapGet("/categories/armors", async (AppDbContext dbContext, ClaimsPrincipal user) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var armorCategories = await dbContext.ArmorCategories
-    .Include(ac => ac.Category)
-    .ToListAsync();
-
-    return Results.Ok(armorCategories);
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapPost("/categories", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, CategoryCreateDTO categoryDTO) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    bool exists = await dbContext.Categories.AnyAsync(c => c.Name == categoryDTO.NewCategory.Name);
-    if (exists) return Results.Conflict();
-
-    await dbContext.Categories.AddAsync(categoryDTO.NewCategory);
+    var category = dto.NewCategory;
+    await dbContext.Categories.AddAsync(category);
     await dbContext.SaveChangesAsync();
 
-    await AddSubCategories(dbContext, categoryDTO);    
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewCategory", categoryDTO.NewCategory);
-
-    return Results.Created($"/categories/{categoryDTO.NewCategory.Id}", categoryDTO.NewCategory);
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-async static Task AddSubCategories(AppDbContext dbContext, CategoryCreateDTO categoryDTO)
-{
-    if (categoryDTO.IsInventoryEntry)
+    switch (category.Type)
     {
-        await dbContext.InventoryEntryCategories.AddAsync(
-        new InventoryEntryCategory
-        {
-            Id = 0,
-            CategoryId = categoryDTO.NewCategory.Id,
-            Order = StaticVariables.ORDER_DEFAULT_VALUE
-        });
+        case CategoryType.Monster:
+            await dbContext.Monsters.AddAsync(new Monster { CategoryId = category.Id });
+            break;
+        case CategoryType.Miscellaneous:
+            await dbContext.MiscCategories.AddAsync(new MiscCategory { CategoryId = category.Id });
+            break;
+        case CategoryType.ArmorSet:
+            await dbContext.ArmorSets.AddAsync(new ArmorSet { CategoryId = category.Id });
+            break;
     }
-    if (categoryDTO.IsWeapon)
-    {
-        await dbContext.WeaponCategories.AddAsync(
-        new WeaponCategory
-        {
-            Id = 0,
-            CategoryId = categoryDTO.NewCategory.Id,
-            Order = StaticVariables.ORDER_DEFAULT_VALUE
-        });
-    }
-    if (categoryDTO.IsArmor)
-    {
-        await dbContext.ArmorCategories.AddAsync(
-        new ArmorCategory
-        {
-            Id = 0,
-            CategoryId = categoryDTO.NewCategory.Id,
-            Order = ORDER_DEFAULT_VALUE
-        });
-    }
+
     await dbContext.SaveChangesAsync();
-}
-
-app.MapPost("/categories/inventoryentries", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, InventoryEntryCategory inventoryEntryCategory) => 
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    bool exists = await dbContext.InventoryEntryCategories.AnyAsync(ic => ic.CategoryId == inventoryEntryCategory.CategoryId);
-    if (exists) return Results.Conflict();
-
-    await dbContext.InventoryEntryCategories.AddAsync(inventoryEntryCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewInventoryCategory", inventoryEntryCategory);
-
-    return Results.Created($"/categories/inventoryentries/{inventoryEntryCategory.Id}", inventoryEntryCategory);
-
+    await hubContext.Clients.All.SendAsync("ReceiveNewCategory", category);
+    return Results.Created($"/categories/{category.Id}", category);
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapPost("/categories/weapons", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, WeaponCategory weaponCategory) =>
+app.MapPut("/categories/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, Category updatedCategory, int id) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    bool exists = await dbContext.WeaponCategories.AnyAsync(wc => wc.CategoryId == weaponCategory.CategoryId);
-    if (exists) return Results.Conflict();
-
-    await dbContext.WeaponCategories.AddAsync(weaponCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewWeaponCategory", weaponCategory);
-
-    return Results.Created($"/categories/weapons/{weaponCategory.Id}", weaponCategory);
-
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapPost("/categories/armors", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, ArmorCategory armorCategory) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    bool exists = await dbContext.ArmorCategories.AnyAsync(ac => ac.CategoryId == armorCategory.CategoryId);
-    if (exists) return Results.Conflict();
-
-    await dbContext.ArmorCategories.AddAsync(armorCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewArmorCategory", armorCategory);
-
-    return Results.Created($"/categories/armors/{armorCategory.Id}", armorCategory);
-
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapPut("/categories/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, Category updatedCategory, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var existingCategory = await dbContext.Categories.FindAsync(id);
-    if (existingCategory == null) return Results.NotFound();
-
-    existingCategory.Name = updatedCategory.Name;
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveUpdatedCategory", existingCategory);
-
-    return Results.NoContent();
-
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapDelete("/categories/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
     var category = await dbContext.Categories.FindAsync(id);
-    if (category == null) return Results.NotFound();
+    if (category is null) return Results.NotFound();
+
+    category.Name = updatedCategory.Name;
+    category.DisplayOrder = updatedCategory.DisplayOrder;
+    await dbContext.SaveChangesAsync();
+    return Results.NoContent();
+}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+
+app.MapDelete("/categories/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, int id) =>
+{
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    var category = await dbContext.Categories.FindAsync(id);
+    if (category is null) return Results.NotFound();
 
     dbContext.Categories.Remove(category);
     await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedCategory", id);
-
     return Results.NoContent();
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapDelete("/categories/inventoryentries/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var inventoryCategory = await dbContext.InventoryEntryCategories.FindAsync(id);
-    if (inventoryCategory == null) return Results.NotFound();
-
-    int categoryId = inventoryCategory.CategoryId;
-
-    dbContext.InventoryEntryCategories.Remove(inventoryCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedInventoryCategory", categoryId);
-
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapDelete("/categories/weapons/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var weaponCategory = await dbContext.WeaponCategories.FindAsync(id);
-    if (weaponCategory == null) return Results.NotFound();
-
-    int categoryId = weaponCategory.CategoryId;
-
-    dbContext.WeaponCategories.Remove(weaponCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedWeaponCategory", categoryId);
-
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapDelete("/categories/armors/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var armorCategory = await dbContext.ArmorCategories.FindAsync(id);
-    if (armorCategory == null) return Results.NotFound();
-
-    int categoryId = armorCategory.CategoryId;
-
-    dbContext.ArmorCategories.Remove(armorCategory);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedArmorCategory", categoryId);
-
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 #endregion
 
 #region Endpoint: Game Extension
 
 app.MapGet("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var gameExtensions = await dbContext.GameExtensions.ToListAsync();
-
-    return Results.Ok(gameExtensions);
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    return Results.Ok(await dbContext.GameExtensions
+        .Include(e => e.Categories).ThenInclude(x => x.Category)
+        .ToListAsync());
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapPost("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, GameExtension newGameExtension) =>
+app.MapPost("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user, GameExtension extension) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    if (await dbContext.GameExtensions.AnyAsync(e => e.Name == extension.Name)) return Results.Conflict();
 
-    bool exists = await dbContext.GameExtensions.AnyAsync(ge => ge.Name == newGameExtension.Name);
-    if (exists) return Results.Conflict();
-
-    await dbContext.GameExtensions.AddAsync(newGameExtension);
+    await dbContext.GameExtensions.AddAsync(extension);
     await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewGameExtension", newGameExtension);
-
-    return Results.Created($"/gameextensions/{newGameExtension.Id}", newGameExtension);
+    return Results.Created($"/gameextensions/{extension.Id}", extension);
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapPut("/gameextensions/{id}", async (AppDbContext dbContext, IHubContext<DataBaseUpdatesHub> hubContext, ClaimsPrincipal user, GameExtension updatedGameExtension, int id) => 
+app.MapPost("/gameextensions/{gameExtensionId:int}/categories/{categoryId:int}", async (AppDbContext dbContext, ClaimsPrincipal user, int gameExtensionId, int categoryId) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    if (!await dbContext.GameExtensions.AnyAsync(e => e.Id == gameExtensionId) ||
+        !await dbContext.Categories.AnyAsync(c => c.Id == categoryId)) return Results.NotFound();
+    if (await dbContext.GameExtensionCategories.AnyAsync(x => x.GameExtensionId == gameExtensionId && x.CategoryId == categoryId)) return Results.Conflict();
 
-    var existingGameExtension = await dbContext.GameExtensions.FindAsync(id);
-    if (existingGameExtension == null) return Results.NotFound();
-
-    existingGameExtension.Name = updatedGameExtension.Name;
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveUpdatedGameExtension", existingGameExtension);
-
-    return Results.NoContent();
-
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapDelete("/gameextensions/{id}", async (AppDbContext dbContext, IHubContext<DataBaseUpdatesHub> hubContext, ClaimsPrincipal user, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var gameExtension = await dbContext.GameExtensions.FindAsync(id);
-    if (gameExtension == null) return Results.NotFound();
-    
-    dbContext.GameExtensions.Remove(gameExtension);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedGameExtension", id);
-
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-#endregion
-
-#region Endpoint: Inventory Entry
-
-app.MapGet("/inventoryEntries", async (AppDbContext dbContext, ClaimsPrincipal user) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var inventoryEntries = await dbContext.InventoryEntries
-        .Include(i => i.InventoryEntryCategories)
-            .ThenInclude(iec => iec.Category)
-        .Include(i => i.NamePrefix)
-            .ThenInclude(iec => iec!.Category)
-        .Include(i => i.GameExtension)
-        .ToListAsync();
-
-    return Results.Ok(inventoryEntries); ;
-}
-).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapPost("/inventoryEntries", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, InventoryEntryCreateDTO newInventoryEntryDTO) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    bool exists = await dbContext.InventoryEntries.AnyAsync(ie => ie.Name == newInventoryEntryDTO.Name);
-    if (exists) return Results.Conflict();
-
-    if (newInventoryEntryDTO.InventoryEntryCategoryIds == null || newInventoryEntryDTO.InventoryEntryCategoryIds.Count == 0)
-        return Results.BadRequest("At least one category must be assigned.");
-
-    if (newInventoryEntryDTO.NamePrefixId.HasValue)
+    await dbContext.GameExtensionCategories.AddAsync(new GameExtensionCategory
     {
-        bool prefixExists = await dbContext.InventoryEntryCategories
-            .AnyAsync(c => c.Id == newInventoryEntryDTO.NamePrefixId.Value);
-        if (!prefixExists) return Results.BadRequest("Provided NamePrefixId does not exist.");
-
-        bool prefixIsInChosenCategories = newInventoryEntryDTO.InventoryEntryCategoryIds
-            .Contains(newInventoryEntryDTO.NamePrefixId.Value);
-        if (!prefixIsInChosenCategories) return Results.BadRequest("NamePrefixId wasn't in the selected Categories");
-    }
-
-    var newInventoryEntry = new InventoryEntry
-    {
-        Id = 0,
-        Name = newInventoryEntryDTO.Name,
-        Order = newInventoryEntryDTO.Order,
-        InventoryEntryCategories = await dbContext.InventoryEntryCategories
-                                        .Where((iec) => newInventoryEntryDTO.InventoryEntryCategoryIds!
-                                        .Contains(iec.Id))
-                                        .ToListAsync(),
-        NamePrefixId = newInventoryEntryDTO.NamePrefixId,
-        NamePrefix = newInventoryEntryDTO.NamePrefixId.HasValue ?
-                        await dbContext.InventoryEntryCategories.FirstOrDefaultAsync(iec => iec.Id == newInventoryEntryDTO.NamePrefixId)
-                        : null,
-        GameExtensionId = newInventoryEntryDTO.GameExtensionId,
-    };    
-
-    await dbContext.InventoryEntries.AddAsync(newInventoryEntry);
+        GameExtensionId = gameExtensionId,
+        CategoryId = categoryId
+    });
     await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewInventoryEntry", newInventoryEntry);
-
-    return Results.Created($"/inventoryEntries/{newInventoryEntry.Id}", newInventoryEntry);
+    return Results.Created($"/gameextensions/{gameExtensionId}/categories/{categoryId}", null);
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapPut("/inventoryEntries/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, InventoryEntry updatedInventoryEntry, int id) =>
+app.MapDelete("/gameextensions/{gameExtensionId:int}/categories/{categoryId:int}", async (AppDbContext dbContext, ClaimsPrincipal user, int gameExtensionId, int categoryId) =>
 {
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
+    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+    var relation = await dbContext.GameExtensionCategories.FindAsync(gameExtensionId, categoryId);
+    if (relation is null) return Results.NotFound();
 
-    var existingInventoryEntry = await dbContext.InventoryEntries
-        .Include(ie => ie.InventoryEntryCategories)
-            .ThenInclude(iec => iec.Category)
-        .FirstOrDefaultAsync(ie => ie.Id == id);
-    if (existingInventoryEntry == null) return Results.NotFound();
-
-    existingInventoryEntry.Name = updatedInventoryEntry.Name;
-
-    var updatedCategoryIds = updatedInventoryEntry.InventoryEntryCategories
-        .Select(c => c.Id)
-        .ToHashSet();
-
-    existingInventoryEntry.InventoryEntryCategories.RemoveAll(c => !updatedCategoryIds.Contains(c.Id));
-
-    var existingCategoryIds = existingInventoryEntry.InventoryEntryCategories.Select(c => c.Id).ToHashSet();
-    var missingCategoryIds = updatedCategoryIds.Except(existingCategoryIds);
-
-    foreach (var categoryId in missingCategoryIds)
-    {
-        var inventoryEntryCategory = await dbContext.InventoryEntryCategories
-            .Include(c => c.Category)
-            .FirstOrDefaultAsync(c => c.Id == categoryId);
-
-        if (inventoryEntryCategory != null)
-        {
-            existingInventoryEntry.InventoryEntryCategories.Add(inventoryEntryCategory);
-        }
-    }
-
+    dbContext.GameExtensionCategories.Remove(relation);
     await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveUpdatedInventoryEntry", existingInventoryEntry);
-
-    return Results.NoContent();
-
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapDelete("/inventoryEntries/{id}", async (AppDbContext dbContext, IHubContext<DataBaseUpdatesHub> hubContext, ClaimsPrincipal user, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var inventoryEntry = await dbContext.InventoryEntries.FindAsync(id);
-    if (inventoryEntry == null) return Results.NotFound();
-
-    dbContext.InventoryEntries.Remove(inventoryEntry);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedInventoryEntry", id);
-
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-#endregion
-
-#region Endpoint: Weapon
-
-app.MapGet("/weapontypes", async (AppDbContext dbContext, ClaimsPrincipal user) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null)
-    {
-        return Results.Unauthorized();
-    }
-
-    var weaponTypes = await dbContext.WeaponTypes.ToListAsync();
-
-    return Results.Ok(weaponTypes);
-}).RequireAuthorization();
-
-#endregion
-
-#region Endpoint: Armor
-
-app.MapGet("/armors", async (AppDbContext dbContext, ClaimsPrincipal user) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var armors = await dbContext.Armors
-        .Include(i => i.ArmorCategory!)
-            .ThenInclude(ac => ac.Category)
-        .ToListAsync();
-
-    return Results.Ok(armors);
-}
-).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapPost("/armors", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, Armor newArmor) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    if(newArmor.NamePrefix)
-    {
-        bool exists = await dbContext.Armors.AnyAsync(a => a.Name == newArmor.Name && a.NamePrefix == false);
-        if (exists) return Results.Conflict();
-    }
-    else
-    {
-        bool exists = await dbContext.Armors.AnyAsync(a => a.Name == newArmor.Name && 
-                                                           a.NamePrefix == true &&
-                                                           a.ArmorCategoryId == newArmor.ArmorCategoryId);
-        if (exists) return Results.Conflict();
-    }
-
-    bool armorCategoryExists = await dbContext.ArmorCategories
-           .AnyAsync(ac => ac.Id == newArmor.ArmorCategoryId);
-    if (!armorCategoryExists) return Results.BadRequest("Provided ArmorCategoryId does not exist.");
-
-    newArmor.ArmorCategory = await dbContext.ArmorCategories
-        .Include(ac => ac.Category)
-        .FirstAsync(ac => ac.Id == newArmor.ArmorCategoryId);
-
-    await dbContext.Armors.AddAsync(newArmor);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveNewArmor", newArmor);
-
-    return Results.Created($"/armors/{newArmor.Id}", newArmor);
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapPut("/armors/{id}", async (AppDbContext dbContext, ClaimsPrincipal user, IHubContext<DataBaseUpdatesHub> hubContext, Armor updatedArmor, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var existingArmor = await dbContext.Armors
-        .FirstOrDefaultAsync(a => a.Id == id);
-    if (existingArmor == null) return Results.NotFound();
-
-    existingArmor.Name = updatedArmor.Name;
-    existingArmor.ArmorCategoryId = updatedArmor.ArmorCategoryId;
-    existingArmor.NamePrefix = updatedArmor.NamePrefix;
-
-    await dbContext.SaveChangesAsync();
-
-    existingArmor = await dbContext.Armors
-        .Include(a => a.ArmorCategory!)
-            .ThenInclude(ac => ac.Category)
-        .FirstOrDefaultAsync(a => a.Id == id);
-
-    await hubContext.Clients.All.SendAsync("ReceiveUpdatedArmor", existingArmor);
-
-    return Results.NoContent();
-
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
-
-app.MapDelete("/armors/{id}", async (AppDbContext dbContext, IHubContext<DataBaseUpdatesHub> hubContext, ClaimsPrincipal user, int id) =>
-{
-    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-    if (userIdClaim == null) return Results.Unauthorized();
-
-    var armor = await dbContext.Armors.FindAsync(id);
-    if (armor == null) return Results.NotFound();
-
-    dbContext.Armors.Remove(armor);
-    await dbContext.SaveChangesAsync();
-
-    await hubContext.Clients.All.SendAsync("ReceiveDeletedArmor", id);
-
     return Results.NoContent();
 }).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 

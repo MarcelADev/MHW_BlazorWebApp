@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using MHWApp.Client.Utils;
 using System.ComponentModel.DataAnnotations;
 using MHWApp.Library.Enums;
+using LegacyMaterialType = MHWApp.Library.Enums.LegacyMaterialType;
 
 namespace MHWApp.Client.Pages.Admin.CategoryAdmin.Create
 {
@@ -31,12 +32,12 @@ namespace MHWApp.Client.Pages.Admin.CategoryAdmin.Create
         public GameExtension? GeneralGameExtension { get; set; }
         public List<InventoryEntry> CommonEntryNames = new List<InventoryEntry>
         {
-            new InventoryEntry { Id = -1, Name = MaterialType.Tail.ToString(), GameExtensionId = -1, Order = -1 },
-            new InventoryEntry { Id = -1, Name = MaterialType.Fang.ToString(), GameExtensionId = -1, Order = -1 },
-            new InventoryEntry { Id = -1, Name = MaterialType.Claw.ToString(), GameExtensionId = -1, Order = -1 },
-            new InventoryEntry { Id = -1, Name = MaterialType.Pelt.ToString(), GameExtensionId = -1, Order = -1 },
-            new InventoryEntry { Id = -1, Name = MaterialType.Nosebone.ToString(), GameExtensionId = -1, Order = -1 },
-            new InventoryEntry { Id = -1, Name = MaterialType.Plate.ToString(), GameExtensionId = -1, Order = -1 }
+            new InventoryEntry { Id = -1, Name = LegacyMaterialType.Tail.ToString(), GameExtensionId = -1, Order = -1 },
+            new InventoryEntry { Id = -1, Name = LegacyMaterialType.Fang.ToString(), GameExtensionId = -1, Order = -1 },
+            new InventoryEntry { Id = -1, Name = LegacyMaterialType.Claw.ToString(), GameExtensionId = -1, Order = -1 },
+            new InventoryEntry { Id = -1, Name = LegacyMaterialType.Pelt.ToString(), GameExtensionId = -1, Order = -1 },
+            new InventoryEntry { Id = -1, Name = LegacyMaterialType.Nosebone.ToString(), GameExtensionId = -1, Order = -1 },
+            new InventoryEntry { Id = -1, Name = LegacyMaterialType.Plate.ToString(), GameExtensionId = -1, Order = -1 }
         };
         public List<InventoryEntry> SelectedEntryNames = [];
 

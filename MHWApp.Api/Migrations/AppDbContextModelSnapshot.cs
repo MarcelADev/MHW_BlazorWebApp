@@ -17,94 +17,104 @@ namespace MHWApp.Api.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.9");
 
-            modelBuilder.Entity("ArmorCraftingIngredient", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ArmorId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("InventoryEntryId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Quantity")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ArmorId");
-
-                    b.HasIndex("InventoryEntryId");
-
-                    b.ToTable("ArmorCraftingIngredient");
-                });
-
-            modelBuilder.Entity("InventoryEntryInventoryEntryCategory", b =>
-                {
-                    b.Property<int>("InventoryEntriesId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("InventoryEntryCategoriesId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("InventoryEntriesId", "InventoryEntryCategoriesId");
-
-                    b.HasIndex("InventoryEntryCategoriesId");
-
-                    b.ToTable("InventoryEntryInventoryEntryCategory");
-                });
-
             modelBuilder.Entity("MHWApp.Library.Model.Armor", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("ArmorCategoryId")
+                    b.Property<int>("ArmorSetId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("GameExtensionId")
+                    b.Property<int?>("BonusId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("NamePrefix")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Order")
-                        .HasColumnType("INTEGER");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("ArmorCategoryId");
+                    b.HasIndex("ArmorSetId");
 
-                    b.HasIndex("GameExtensionId");
+                    b.HasIndex("BonusId");
 
                     b.ToTable("Armors");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.ArmorCategory", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorBonus", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CategoryId")
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ArmorBonuses");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorMaterial", b =>
+                {
+                    b.Property<int>("ArmorId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Order")
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("ArmorId", "MaterialId");
+
+                    b.HasIndex("MaterialId");
+
+                    b.ToTable("ArmorMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorSet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BonusId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BonusId");
+
                     b.HasIndex("CategoryId")
                         .IsUnique();
 
-                    b.ToTable("ArmorCategories");
+                    b.ToTable("ArmorSets");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.BaseMonsterMaterial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BaseMonsterMaterials");
                 });
 
             modelBuilder.Entity("MHWApp.Library.Model.Category", b =>
@@ -113,9 +123,15 @@ namespace MHWApp.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -137,64 +153,61 @@ namespace MHWApp.Api.Migrations
                     b.ToTable("GameExtensions");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.InventoryEntry", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtensionCategory", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
                     b.Property<int>("GameExtensionId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("NamePrefixId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Order")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GameExtensionId");
-
-                    b.HasIndex("NamePrefixId");
-
-                    b.ToTable("InventoryEntries");
-                });
-
-            modelBuilder.Entity("MHWApp.Library.Model.InventoryEntryCategory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Order")
-                        .HasColumnType("INTEGER");
+                    b.HasKey("GameExtensionId", "CategoryId");
 
-                    b.HasKey("Id");
+                    b.HasIndex("CategoryId");
 
-                    b.HasIndex("CategoryId")
-                        .IsUnique();
-
-                    b.ToTable("InventoryEntryCategories");
+                    b.ToTable("GameExtensionCategories");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.Participator", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtensionMiscMaterial", b =>
+                {
+                    b.Property<int>("GameExtensionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MiscellaneousMaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("GameExtensionId", "MiscellaneousMaterialId");
+
+                    b.HasIndex("MiscellaneousMaterialId");
+
+                    b.ToTable("GameExtensionMiscMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtensionWeaponType", b =>
+                {
+                    b.Property<int>("GameExtensionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WeaponTypeId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("GameExtensionId", "WeaponTypeId");
+
+                    b.HasIndex("WeaponTypeId");
+
+                    b.ToTable("GameExtensionWeaponTypes");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Hunter", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("PlayerId")
+                    b.Property<int>("SessionId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("SessionId")
+                    b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("WeaponTypeId")
@@ -202,13 +215,282 @@ namespace MHWApp.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PlayerId");
-
                     b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("WeaponTypeId");
 
-                    b.ToTable("Participators");
+                    b.ToTable("Hunters");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.HunterArmor", b =>
+                {
+                    b.Property<int>("HunterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ArmorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("HunterId", "ArmorId");
+
+                    b.HasIndex("ArmorId");
+
+                    b.ToTable("HunterArmors");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.HunterMaterial", b =>
+                {
+                    b.Property<int>("HunterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("HunterId", "MaterialId");
+
+                    b.HasIndex("MaterialId");
+
+                    b.ToTable("HunterMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.HunterWeapon", b =>
+                {
+                    b.Property<int>("HunterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WeaponId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("HunterId", "WeaponId");
+
+                    b.HasIndex("WeaponId");
+
+                    b.ToTable("HunterWeapons");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.LootTable", b =>
+                {
+                    b.Property<int>("MonsterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Difficulty")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
+
+                    b.Property<int>("Eight")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Eleven")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Five")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Four")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("HeadBroken")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LegBroken")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Nine")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("One")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Seven")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Six")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TailBroken")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Ten")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Three")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Twelve")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Two")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MonsterId", "Difficulty");
+
+                    b.HasIndex("Eight");
+
+                    b.HasIndex("Eleven");
+
+                    b.HasIndex("Five");
+
+                    b.HasIndex("Four");
+
+                    b.HasIndex("HeadBroken");
+
+                    b.HasIndex("LegBroken");
+
+                    b.HasIndex("Nine");
+
+                    b.HasIndex("One");
+
+                    b.HasIndex("Seven");
+
+                    b.HasIndex("Six");
+
+                    b.HasIndex("TailBroken");
+
+                    b.HasIndex("Ten");
+
+                    b.HasIndex("Three");
+
+                    b.HasIndex("Twelve");
+
+                    b.HasIndex("Two");
+
+                    b.ToTable("LootTables");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Material", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IconId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IconId");
+
+                    b.ToTable("Materials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MaterialIcon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Image")
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MaterialIcons");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MiscCategory", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CategoryId");
+
+                    b.ToTable("MiscCategories");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MiscMaterial", b =>
+                {
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MiscCategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MaterialId");
+
+                    b.HasIndex("MiscCategoryId");
+
+                    b.ToTable("MiscMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Monster", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("EvolutionOf")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CategoryId");
+
+                    b.HasIndex("EvolutionOf");
+
+                    b.ToTable("Monsters");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MonsterMaterial", b =>
+                {
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BaseMonsterMaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsInheritedMaterial")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MonsterId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MaterialId");
+
+                    b.HasIndex("BaseMonsterMaterialId");
+
+                    b.HasIndex("MonsterId", "BaseMonsterMaterialId")
+                        .IsUnique();
+
+                    b.ToTable("MonsterMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MonsterSharedMonsterMaterial", b =>
+                {
+                    b.Property<int>("MonsterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SharedMonsterMaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MonsterId", "SharedMonsterMaterialId");
+
+                    b.HasIndex("SharedMonsterMaterialId");
+
+                    b.ToTable("MonsterSharedMonsterMaterials");
                 });
 
             modelBuilder.Entity("MHWApp.Library.Model.Player", b =>
@@ -288,14 +570,13 @@ namespace MHWApp.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Date")
-                        .IsRequired()
+                    b.Property<DateTime?>("Date")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DayCount")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("MaxDays")
+                    b.Property<int?>("MaxDays")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -307,26 +588,26 @@ namespace MHWApp.Api.Migrations
                     b.ToTable("Sessions");
                 });
 
+            modelBuilder.Entity("MHWApp.Library.Model.SharedMonsterMaterial", b =>
+                {
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MaterialId");
+
+                    b.ToTable("SharedMonsterMaterials");
+                });
+
             modelBuilder.Entity("MHWApp.Library.Model.Weapon", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("GameExtensionId")
+                    b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Order")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PredecessorId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("WeaponCategoryId")
+                    b.Property<int?>("PredecessorId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("WeaponTier")
@@ -337,35 +618,33 @@ namespace MHWApp.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GameExtensionId");
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("PredecessorId");
-
-                    b.HasIndex("WeaponCategoryId");
 
                     b.HasIndex("WeaponTypeId");
 
                     b.ToTable("Weapons");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.WeaponCategory", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.WeaponMaterial", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<int>("WeaponId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
 
-                    b.Property<int>("CategoryId")
-                        .HasColumnType("INTEGER");
+                    b.HasKey("WeaponId", "MaterialId");
 
-                    b.Property<int>("Order")
-                        .HasColumnType("INTEGER");
+                    b.HasIndex("MaterialId");
 
-                    b.HasKey("Id");
-
-                    b.HasIndex("CategoryId")
-                        .IsUnique();
-
-                    b.ToTable("WeaponCategories");
+                    b.ToTable("WeaponMaterials");
                 });
 
             modelBuilder.Entity("MHWApp.Library.Model.WeaponType", b =>
@@ -381,6 +660,78 @@ namespace MHWApp.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("WeaponTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Great Sword"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Long Sword"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Sword and Shield"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Dual Blades"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Hammer"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Hunting Horn"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "Lance"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Gunlance"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "Switch Axe"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "Charge Blade"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "Insect Glaive"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "Light Bowgun"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Name = "Heavy Bowgun"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "Bow"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<int>", b =>
@@ -509,272 +860,462 @@ namespace MHWApp.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("ParticipatorArmor", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.Armor", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.HasOne("MHWApp.Library.Model.ArmorSet", "ArmorSet")
+                        .WithMany("Armors")
+                        .HasForeignKey("ArmorSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Property<int>("ArmorId")
-                        .HasColumnType("INTEGER");
+                    b.HasOne("MHWApp.Library.Model.ArmorBonus", "Bonus")
+                        .WithMany("Armors")
+                        .HasForeignKey("BonusId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Property<int>("Count")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(1);
+                    b.Navigation("ArmorSet");
 
-                    b.Property<int>("ParticipatorId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ArmorId");
-
-                    b.HasIndex("ParticipatorId");
-
-                    b.ToTable("ParticipatorArmor");
+                    b.Navigation("Bonus");
                 });
 
-            modelBuilder.Entity("ParticipatorInventoryEntry", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Count")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(1);
-
-                    b.Property<int>("InventoryEntryId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ParticipatorId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("InventoryEntryId");
-
-                    b.HasIndex("ParticipatorId");
-
-                    b.ToTable("ParticipatorInventoryEntry");
-                });
-
-            modelBuilder.Entity("ParticipatorWeapon", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Count")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(1);
-
-                    b.Property<int>("ParticipatorId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("WeaponId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ParticipatorId");
-
-                    b.HasIndex("WeaponId");
-
-                    b.ToTable("ParticipatorWeapon");
-                });
-
-            modelBuilder.Entity("WeaponCraftingIngredient", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("InventoryEntryId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Quantity")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("WeaponId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("InventoryEntryId");
-
-                    b.HasIndex("WeaponId");
-
-                    b.ToTable("WeaponCraftingIngredient");
-                });
-
-            modelBuilder.Entity("ArmorCraftingIngredient", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorMaterial", b =>
                 {
                     b.HasOne("MHWApp.Library.Model.Armor", "Armor")
-                        .WithMany("ArmorCraftingIngredients")
+                        .WithMany("Materials")
                         .HasForeignKey("ArmorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MHWApp.Library.Model.InventoryEntry", "InventoryEntry")
-                        .WithMany("ArmorCraftingIngredients")
-                        .HasForeignKey("InventoryEntryId")
+                    b.HasOne("MHWApp.Library.Model.Material", "Material")
+                        .WithMany("ArmorMaterials")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Armor");
+
+                    b.Navigation("Material");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorSet", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.ArmorBonus", "Bonus")
+                        .WithMany("ArmorSets")
+                        .HasForeignKey("BonusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MHWApp.Library.Model.Category", "Category")
+                        .WithOne("ArmorSet")
+                        .HasForeignKey("MHWApp.Library.Model.ArmorSet", "CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bonus");
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtensionCategory", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.Category", "Category")
+                        .WithMany("GameExtensions")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.GameExtension", "GameExtension")
+                        .WithMany("Categories")
+                        .HasForeignKey("GameExtensionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("GameExtension");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtensionMiscMaterial", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.GameExtension", "GameExtension")
+                        .WithMany("MiscMaterials")
+                        .HasForeignKey("GameExtensionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.MiscMaterial", "MiscellaneousMaterial")
+                        .WithMany("GameExtensions")
+                        .HasForeignKey("MiscellaneousMaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GameExtension");
+
+                    b.Navigation("MiscellaneousMaterial");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtensionWeaponType", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.GameExtension", "GameExtension")
+                        .WithMany("WeaponTypes")
+                        .HasForeignKey("GameExtensionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.WeaponType", "WeaponType")
+                        .WithMany("GameExtensions")
+                        .HasForeignKey("WeaponTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GameExtension");
+
+                    b.Navigation("WeaponType");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Hunter", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.Session", "Session")
+                        .WithMany("Hunters")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Player", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.WeaponType", "WeaponType")
+                        .WithMany()
+                        .HasForeignKey("WeaponTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+
+                    b.Navigation("User");
+
+                    b.Navigation("WeaponType");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.HunterArmor", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.Armor", "Armor")
+                        .WithMany()
+                        .HasForeignKey("ArmorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Hunter", "Hunter")
+                        .WithMany("Armors")
+                        .HasForeignKey("HunterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Armor");
 
-                    b.Navigation("InventoryEntry");
+                    b.Navigation("Hunter");
                 });
 
-            modelBuilder.Entity("InventoryEntryInventoryEntryCategory", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.HunterMaterial", b =>
                 {
-                    b.HasOne("MHWApp.Library.Model.InventoryEntry", null)
-                        .WithMany()
-                        .HasForeignKey("InventoryEntriesId")
+                    b.HasOne("MHWApp.Library.Model.Hunter", "Hunter")
+                        .WithMany("Materials")
+                        .HasForeignKey("HunterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MHWApp.Library.Model.InventoryEntryCategory", null)
-                        .WithMany()
-                        .HasForeignKey("InventoryEntryCategoriesId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("MHWApp.Library.Model.Material", "Material")
+                        .WithMany("HunterMaterials")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Hunter");
+
+                    b.Navigation("Material");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.Armor", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.HunterWeapon", b =>
                 {
-                    b.HasOne("MHWApp.Library.Model.ArmorCategory", "ArmorCategory")
-                        .WithMany()
-                        .HasForeignKey("ArmorCategoryId")
+                    b.HasOne("MHWApp.Library.Model.Hunter", "Hunter")
+                        .WithMany("Weapons")
+                        .HasForeignKey("HunterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MHWApp.Library.Model.GameExtension", "GameExtension")
+                    b.HasOne("MHWApp.Library.Model.Weapon", "Weapon")
                         .WithMany()
-                        .HasForeignKey("GameExtensionId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("WeaponId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("ArmorCategory");
+                    b.Navigation("Hunter");
 
-                    b.Navigation("GameExtension");
+                    b.Navigation("Weapon");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.ArmorCategory", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.LootTable", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Eight")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Eleven")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Five")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Four")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("HeadBroken")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("LegBroken")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Monster", "Monster")
+                        .WithMany("LootTables")
+                        .HasForeignKey("MonsterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Nine")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("One")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Seven")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Six")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("TailBroken")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Ten")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Three")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Twelve")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", null)
+                        .WithMany()
+                        .HasForeignKey("Two")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Monster");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Material", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.MaterialIcon", "Icon")
+                        .WithMany("Materials")
+                        .HasForeignKey("IconId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Icon");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MiscCategory", b =>
                 {
                     b.HasOne("MHWApp.Library.Model.Category", "Category")
-                        .WithOne("ArmorCategory")
-                        .HasForeignKey("MHWApp.Library.Model.ArmorCategory", "CategoryId")
+                        .WithOne("MiscCategory")
+                        .HasForeignKey("MHWApp.Library.Model.MiscCategory", "CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.InventoryEntry", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.MiscMaterial", b =>
                 {
-                    b.HasOne("MHWApp.Library.Model.GameExtension", "GameExtension")
-                        .WithMany()
-                        .HasForeignKey("GameExtensionId")
+                    b.HasOne("MHWApp.Library.Model.Material", "Material")
+                        .WithMany("MiscMaterials")
+                        .HasForeignKey("MaterialId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MHWApp.Library.Model.InventoryEntryCategory", "NamePrefix")
-                        .WithMany()
-                        .HasForeignKey("NamePrefixId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                    b.HasOne("MHWApp.Library.Model.MiscCategory", "MiscCategory")
+                        .WithMany("Materials")
+                        .HasForeignKey("MiscCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("GameExtension");
+                    b.Navigation("Material");
 
-                    b.Navigation("NamePrefix");
+                    b.Navigation("MiscCategory");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.InventoryEntryCategory", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.Monster", b =>
                 {
                     b.HasOne("MHWApp.Library.Model.Category", "Category")
-                        .WithOne("InventoryEntryCategory")
-                        .HasForeignKey("MHWApp.Library.Model.InventoryEntryCategory", "CategoryId")
+                        .WithOne("Monster")
+                        .HasForeignKey("MHWApp.Library.Model.Monster", "CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Monster", "EvolutionParent")
+                        .WithMany("Evolutions")
+                        .HasForeignKey("EvolutionOf")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
+
+                    b.Navigation("EvolutionParent");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.Participator", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.MonsterMaterial", b =>
                 {
-                    b.HasOne("MHWApp.Library.Model.Player", "Player")
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
+                    b.HasOne("MHWApp.Library.Model.BaseMonsterMaterial", "BaseMonsterMaterial")
+                        .WithMany("MonsterMaterials")
+                        .HasForeignKey("BaseMonsterMaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Material", "Material")
+                        .WithMany("MonsterMaterials")
+                        .HasForeignKey("MaterialId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MHWApp.Library.Model.Session", "Session")
-                        .WithMany()
-                        .HasForeignKey("SessionId")
+                    b.HasOne("MHWApp.Library.Model.Monster", "Monster")
+                        .WithMany("Materials")
+                        .HasForeignKey("MonsterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MHWApp.Library.Model.WeaponType", "WeaponType")
-                        .WithMany()
-                        .HasForeignKey("WeaponTypeId")
+                    b.Navigation("BaseMonsterMaterial");
+
+                    b.Navigation("Material");
+
+                    b.Navigation("Monster");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MonsterSharedMonsterMaterial", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.Monster", "Monster")
+                        .WithMany("SharedMaterials")
+                        .HasForeignKey("MonsterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Player");
+                    b.HasOne("MHWApp.Library.Model.SharedMonsterMaterial", "SharedMonsterMaterial")
+                        .WithMany("Monsters")
+                        .HasForeignKey("SharedMonsterMaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("Session");
+                    b.Navigation("Monster");
 
-                    b.Navigation("WeaponType");
+                    b.Navigation("SharedMonsterMaterial");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.SharedMonsterMaterial", b =>
+                {
+                    b.HasOne("MHWApp.Library.Model.Material", "Material")
+                        .WithMany("SharedMonsterMaterial")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Material");
                 });
 
             modelBuilder.Entity("MHWApp.Library.Model.Weapon", b =>
                 {
-                    b.HasOne("MHWApp.Library.Model.GameExtension", "GameExtension")
+                    b.HasOne("MHWApp.Library.Model.Category", "Category")
                         .WithMany()
-                        .HasForeignKey("GameExtensionId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MHWApp.Library.Model.Weapon", "Predecessor")
                         .WithMany()
                         .HasForeignKey("PredecessorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MHWApp.Library.Model.WeaponCategory", "WeaponCategory")
-                        .WithMany()
-                        .HasForeignKey("WeaponCategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MHWApp.Library.Model.WeaponType", "WeaponType")
                         .WithMany()
                         .HasForeignKey("WeaponTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("GameExtension");
+                    b.Navigation("Category");
 
                     b.Navigation("Predecessor");
-
-                    b.Navigation("WeaponCategory");
 
                     b.Navigation("WeaponType");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.WeaponCategory", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.WeaponMaterial", b =>
                 {
-                    b.HasOne("MHWApp.Library.Model.Category", "Category")
-                        .WithOne("WeaponCategory")
-                        .HasForeignKey("MHWApp.Library.Model.WeaponCategory", "CategoryId")
+                    b.HasOne("MHWApp.Library.Model.Material", "Material")
+                        .WithMany("WeaponMaterials")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MHWApp.Library.Model.Weapon", "Weapon")
+                        .WithMany("Materials")
+                        .HasForeignKey("WeaponId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Category");
+                    b.Navigation("Material");
+
+                    b.Navigation("Weapon");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
@@ -828,121 +1369,116 @@ namespace MHWApp.Api.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("ParticipatorArmor", b =>
-                {
-                    b.HasOne("MHWApp.Library.Model.Armor", "Armor")
-                        .WithMany("ParticipatorArmors")
-                        .HasForeignKey("ArmorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MHWApp.Library.Model.Participator", "Participator")
-                        .WithMany("ParticipatorArmors")
-                        .HasForeignKey("ParticipatorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Armor");
-
-                    b.Navigation("Participator");
-                });
-
-            modelBuilder.Entity("ParticipatorInventoryEntry", b =>
-                {
-                    b.HasOne("MHWApp.Library.Model.InventoryEntry", "InventoryEntry")
-                        .WithMany("ParticipatorInventoryEntries")
-                        .HasForeignKey("InventoryEntryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MHWApp.Library.Model.Participator", "Participator")
-                        .WithMany("ParticipatorInventoryEntries")
-                        .HasForeignKey("ParticipatorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("InventoryEntry");
-
-                    b.Navigation("Participator");
-                });
-
-            modelBuilder.Entity("ParticipatorWeapon", b =>
-                {
-                    b.HasOne("MHWApp.Library.Model.Participator", "Participator")
-                        .WithMany("ParticipatorWeapons")
-                        .HasForeignKey("ParticipatorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MHWApp.Library.Model.Weapon", "Weapon")
-                        .WithMany("ParticipatorWeapons")
-                        .HasForeignKey("WeaponId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Participator");
-
-                    b.Navigation("Weapon");
-                });
-
-            modelBuilder.Entity("WeaponCraftingIngredient", b =>
-                {
-                    b.HasOne("MHWApp.Library.Model.InventoryEntry", "InventoryEntry")
-                        .WithMany("WeaponCraftingIngredients")
-                        .HasForeignKey("InventoryEntryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MHWApp.Library.Model.Weapon", "Weapon")
-                        .WithMany("WeaponCraftingIngredients")
-                        .HasForeignKey("WeaponId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("InventoryEntry");
-
-                    b.Navigation("Weapon");
-                });
-
             modelBuilder.Entity("MHWApp.Library.Model.Armor", b =>
                 {
-                    b.Navigation("ArmorCraftingIngredients");
+                    b.Navigation("Materials");
+                });
 
-                    b.Navigation("ParticipatorArmors");
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorBonus", b =>
+                {
+                    b.Navigation("ArmorSets");
+
+                    b.Navigation("Armors");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.ArmorSet", b =>
+                {
+                    b.Navigation("Armors");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.BaseMonsterMaterial", b =>
+                {
+                    b.Navigation("MonsterMaterials");
                 });
 
             modelBuilder.Entity("MHWApp.Library.Model.Category", b =>
                 {
-                    b.Navigation("ArmorCategory");
+                    b.Navigation("ArmorSet");
 
-                    b.Navigation("InventoryEntryCategory");
+                    b.Navigation("GameExtensions");
 
-                    b.Navigation("WeaponCategory");
+                    b.Navigation("MiscCategory");
+
+                    b.Navigation("Monster");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.InventoryEntry", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.GameExtension", b =>
                 {
-                    b.Navigation("ArmorCraftingIngredients");
+                    b.Navigation("Categories");
 
-                    b.Navigation("ParticipatorInventoryEntries");
+                    b.Navigation("MiscMaterials");
 
-                    b.Navigation("WeaponCraftingIngredients");
+                    b.Navigation("WeaponTypes");
                 });
 
-            modelBuilder.Entity("MHWApp.Library.Model.Participator", b =>
+            modelBuilder.Entity("MHWApp.Library.Model.Hunter", b =>
                 {
-                    b.Navigation("ParticipatorArmors");
+                    b.Navigation("Armors");
 
-                    b.Navigation("ParticipatorInventoryEntries");
+                    b.Navigation("Materials");
 
-                    b.Navigation("ParticipatorWeapons");
+                    b.Navigation("Weapons");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Material", b =>
+                {
+                    b.Navigation("ArmorMaterials");
+
+                    b.Navigation("HunterMaterials");
+
+                    b.Navigation("MiscMaterials");
+
+                    b.Navigation("MonsterMaterials");
+
+                    b.Navigation("SharedMonsterMaterial");
+
+                    b.Navigation("WeaponMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MaterialIcon", b =>
+                {
+                    b.Navigation("Materials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MiscCategory", b =>
+                {
+                    b.Navigation("Materials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.MiscMaterial", b =>
+                {
+                    b.Navigation("GameExtensions");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Monster", b =>
+                {
+                    b.Navigation("Evolutions");
+
+                    b.Navigation("LootTables");
+
+                    b.Navigation("Materials");
+
+                    b.Navigation("SharedMaterials");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.Session", b =>
+                {
+                    b.Navigation("Hunters");
+                });
+
+            modelBuilder.Entity("MHWApp.Library.Model.SharedMonsterMaterial", b =>
+                {
+                    b.Navigation("Monsters");
                 });
 
             modelBuilder.Entity("MHWApp.Library.Model.Weapon", b =>
                 {
-                    b.Navigation("ParticipatorWeapons");
+                    b.Navigation("Materials");
+                });
 
-                    b.Navigation("WeaponCraftingIngredients");
+            modelBuilder.Entity("MHWApp.Library.Model.WeaponType", b =>
+                {
+                    b.Navigation("GameExtensions");
                 });
 #pragma warning restore 612, 618
         }

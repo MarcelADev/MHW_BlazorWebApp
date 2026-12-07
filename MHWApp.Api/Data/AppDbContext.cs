@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace MHWApp.Api.Data
 {
@@ -9,312 +10,331 @@ namespace MHWApp.Api.Data
         : IdentityDbContext<Player, IdentityRole<int>, int>(options)
     {
         public required DbSet<Player> Players { get; set; }
-        public required DbSet<Session> Sessions { get; set; }
-        public required DbSet<Participator> Participators { get; set; }
-
-        public required DbSet<ParticipatorInventoryEntry> ParticipatorInventoryEntries { get; set; }
-        public required DbSet<ParticipatorWeapon> ParticipatorWeapons { get; set; }
-        public required DbSet<ParticipatorArmor> ParticipatorArmors { get; set; }
-
         public required DbSet<Category> Categories { get; set; }
-        public required DbSet<InventoryEntryCategory> InventoryEntryCategories { get; set; }
-        public required DbSet<WeaponCategory> WeaponCategories { get; set; }
-        public required DbSet<ArmorCategory> ArmorCategories { get; set; }
+        public required DbSet<Monster> Monsters { get; set; }
+        public required DbSet<MiscCategory> MiscCategories { get; set; }
         public required DbSet<GameExtension> GameExtensions { get; set; }
+        public required DbSet<GameExtensionCategory> GameExtensionCategories { get; set; }
+        public required DbSet<GameExtensionMiscMaterial> GameExtensionMiscMaterials { get; set; }
+        public required DbSet<GameExtensionWeaponType> GameExtensionWeaponTypes { get; set; }
 
-        public required DbSet<InventoryEntry> InventoryEntries { get; set; }
+        public required DbSet<BaseMonsterMaterial> BaseMonsterMaterials { get; set; }
+        public required DbSet<Material> Materials { get; set; }
+        public required DbSet<MaterialIcon> MaterialIcons { get; set; }
+        public required DbSet<MonsterMaterial> MonsterMaterials { get; set; }
+        public required DbSet<SharedMonsterMaterial> SharedMonsterMaterials { get; set; }
+        public required DbSet<MonsterSharedMonsterMaterial> MonsterSharedMonsterMaterials { get; set; }
+        public required DbSet<MiscMaterial> MiscMaterials { get; set; }
+
+        public required DbSet<Hunter> Hunters { get; set; }
+        public required DbSet<HunterMaterial> HunterMaterials { get; set; }
+        public required DbSet<HunterWeapon> HunterWeapons { get; set; }
+        public required DbSet<HunterArmor> HunterArmors { get; set; }
+
         public required DbSet<Weapon> Weapons { get; set; }
-        public required DbSet<Armor> Armors { get; set; }
-
         public required DbSet<WeaponType> WeaponTypes { get; set; }
+        public required DbSet<WeaponMaterial> WeaponMaterials { get; set; }
 
-        public required DbSet<WeaponCraftingIngredient> WeaponCraftingIngredients { get; set; }
-        public required DbSet<ArmorCraftingIngredient> ArmorCraftingIngredients { get; set; }
+        public required DbSet<ArmorSet> ArmorSets { get; set; }
+        public required DbSet<Armor> Armors { get; set; }
+        public required DbSet<ArmorMaterial> ArmorMaterials { get; set; }
+        public required DbSet<ArmorBonus> ArmorBonuses { get; set; }
+
+        public required DbSet<Session> Sessions { get; set; }
+        public required DbSet<LootTable> LootTables { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            #region Participator
-            modelBuilder.Entity<Participator>()
-                .HasOne(p => p.Player)
-                .WithMany()
-                .HasForeignKey(p => p.PlayerId);
-
-            modelBuilder.Entity<Participator>()
-                .HasOne(p => p.Session)
-                .WithMany()
-                .HasForeignKey(p => p.SessionId);
-
-            modelBuilder.Entity<Participator>()
-                .HasOne(p => p.WeaponType)
-                .WithMany()
-                .HasForeignKey(p => p.WeaponTypeId);
-
-            // Many to Many Relationship of Participator and InventoryEntry
-            modelBuilder.Entity<Participator>()
-                .HasMany(p => p.InventoryEntries)
-                .WithMany(ie => ie.Participators)
-                .UsingEntity<ParticipatorInventoryEntry>(
-                    "ParticipatorInventoryEntry",
-                    l => l
-                        .HasOne(pie => pie.InventoryEntry)
-                        .WithMany(ie => ie.ParticipatorInventoryEntries)
-                        .HasForeignKey(pie => pie.InventoryEntryId),
-                    r => r
-                        .HasOne(pie => pie.Participator)
-                        .WithMany(p => p.ParticipatorInventoryEntries)
-                        .HasForeignKey(pie => pie.ParticipatorId),
-                    j =>
-                    {
-                        j.Property(pie => pie.Count).HasDefaultValue(1);
-                    }
-                );
-
-            // Many to Many Relationship of Participator and Weapon
-            modelBuilder.Entity<Participator>()
-                .HasMany(p => p.Weapons)
-                .WithMany(w => w.Participators)
-                .UsingEntity<ParticipatorWeapon>(
-                    "ParticipatorWeapon",
-                    l => l
-                        .HasOne(pw => pw.Weapon)
-                        .WithMany(w => w.ParticipatorWeapons)
-                        .HasForeignKey(pw => pw.WeaponId),
-                    r => r
-                        .HasOne(pw => pw.Participator)
-                        .WithMany(p => p.ParticipatorWeapons)
-                        .HasForeignKey(pw => pw.ParticipatorId),
-                    j =>
-                    {
-                        j.Property(pw => pw.Count).HasDefaultValue(1);
-                    }
-                );
-
-            // Many to Many Relationship of Participator and Armor
-            modelBuilder.Entity<Participator>()
-                .HasMany(p => p.Armors)
-                .WithMany(a => a.Participators)
-                .UsingEntity<ParticipatorArmor>(
-                    "ParticipatorArmor",
-                    l => l
-                        .HasOne(pa => pa.Armor)
-                        .WithMany(a => a.ParticipatorArmors)
-                        .HasForeignKey(pa => pa.ArmorId),
-                    r => r
-                        .HasOne(pa => pa.Participator)
-                        .WithMany(p => p.ParticipatorArmors)
-                        .HasForeignKey(pa => pa.ParticipatorId),
-                    j =>
-                    {
-                        j.Property(pa => pa.Count).HasDefaultValue(1);
-                    }
-                );
-            #endregion
-
-            #region Category
-            // one to one relationship of Category and InventoryEntryCategory
-            modelBuilder.Entity<Category>()
-                .HasOne(c => c.InventoryEntryCategory)
-                .WithOne(iec => iec.Category)
-                .HasForeignKey<InventoryEntryCategory>(iec => iec.CategoryId);
-
-            // one to one relationship of Category and WeaponCategory
-            modelBuilder.Entity<Category>()
-                .HasOne(c => c.WeaponCategory)
-                .WithOne(wc => wc.Category)
-                .HasForeignKey<WeaponCategory>(wc => wc.CategoryId);
-
-            // one to one relationship of Category and ArmorCategory
-            modelBuilder.Entity<Category>()
-                .HasOne(c => c.ArmorCategory)
-                .WithOne(ac => ac.Category)
-                .HasForeignKey<ArmorCategory>(ac => ac.CategoryId);
-            #endregion
-
-            #region Inventory Entry Catagory & Weapon Category & Armor Catagory
-            // one to one relationship of InventoryEntryCategory and Category
-            modelBuilder.Entity<InventoryEntryCategory>()
-                .HasOne(iec => iec.Category)
-                .WithOne(c => c.InventoryEntryCategory)
-                .HasForeignKey<InventoryEntryCategory>(iec => iec.CategoryId);
-
-            // one to one relationship of WeaponCategory and Category
-            modelBuilder.Entity<WeaponCategory>()
-                .HasOne(wc => wc.Category)
-                .WithOne(c => c.WeaponCategory)
-                .HasForeignKey<WeaponCategory>(wc => wc.CategoryId);
-
-            // one to one relationship of ArmorCategory and Category
-            modelBuilder.Entity<ArmorCategory>()
-                .HasOne(ac => ac.Category)
-                .WithOne(c => c.ArmorCategory)
-                .HasForeignKey<ArmorCategory>(ac => ac.CategoryId);
-            #endregion
-
-            #region Inventory Entry
-            // many to one relationship of Inventory Entry and Game Extension
-            modelBuilder.Entity<InventoryEntry>()
-                .HasOne(ie => ie.GameExtension)
-                .WithMany()
-                .HasForeignKey(ie => ie.GameExtensionId);
-
-            // Many to Many Relationship of InventoryEntry and Participator
-            modelBuilder.Entity<InventoryEntry>()
-                .HasMany(ie => ie.Participators)
-                .WithMany(p => p.InventoryEntries)
-                .UsingEntity<ParticipatorInventoryEntry>(
-                    "ParticipatorInventoryEntry",
-                    l => l
-                        .HasOne(pie => pie.Participator)
-                        .WithMany(p => p.ParticipatorInventoryEntries)
-                        .HasForeignKey(pie => pie.ParticipatorId),
-                    r => r
-                        .HasOne(pie => pie.InventoryEntry)
-                        .WithMany(ie => ie.ParticipatorInventoryEntries)
-                        .HasForeignKey(pie => pie.InventoryEntryId)
-                );
-
-            // Many to Many Relationship of InventoryEntry and Weapon
-            modelBuilder.Entity<InventoryEntry>()
-                .HasMany(ie => ie.Weapons)
-                .WithMany(w => w.InventoryEntries)
-                .UsingEntity<WeaponCraftingIngredient>(
-                    "WeaponCraftingIngredient",
-                    l => l
-                        .HasOne(wci => wci.Weapon)
-                        .WithMany(w => w.WeaponCraftingIngredients)
-                        .HasForeignKey(w => w.WeaponId),
-                    r => r
-                        .HasOne(wci => wci.InventoryEntry)
-                        .WithMany(ie => ie.WeaponCraftingIngredients)
-                        .HasForeignKey(wci => wci.InventoryEntryId)
-                );
-
-            // Many to Many Relationship of InventoryEntry and Armor
-            modelBuilder.Entity<InventoryEntry>()
-                .HasMany(ie => ie.Armors)
-                .WithMany(a => a.InventoryEntries)
-                .UsingEntity<ArmorCraftingIngredient>(
-                    "ArmorCraftingIngredient",
-                    l => l
-                        .HasOne(aci => aci.Armor)
-                        .WithMany(a => a.ArmorCraftingIngredients)
-                        .HasForeignKey(aci => aci.ArmorId),
-                    r => r
-                        .HasOne(aci => aci.InventoryEntry)
-                        .WithMany(ie => ie.ArmorCraftingIngredients)
-                        .HasForeignKey(aci => aci.InventoryEntryId)
-                );
-
-            // one to many relationship of InventoryEntry and InventoryEntryCategory
-            modelBuilder.Entity<InventoryEntry>()
-                .HasOne(ie => ie.NamePrefix)
-                .WithMany() // no reverse navigation from InventoryEntryCategory
-                .HasForeignKey(ie => ie.NamePrefixId)
-                .OnDelete(DeleteBehavior.SetNull); // ← set NamePrefixId = null when category is deleted
-            #endregion
-
-            #region Armor
-            // many to one relationship of Armor and Game Extension
-            modelBuilder.Entity<Armor>()
-                .HasOne(a => a.GameExtension)
-                .WithMany()
-                .HasForeignKey(a => a.GameExtensionId);
-
-            // One to Many Relationship of Armor and ArmorCategory
-            modelBuilder.Entity<Armor>()
-                .HasOne(a => a.ArmorCategory)
-                .WithMany()
-                .HasForeignKey(a => a.ArmorCategoryId);
-
-            // Many to Many Relationship of Armor and Participator
-            modelBuilder.Entity<Armor>()
-                .HasMany(a => a.Participators)
-                .WithMany(p => p.Armors)
-                .UsingEntity<ParticipatorArmor>(
-                    "ParticipatorArmor",
-                    r => r
-                        .HasOne(pa => pa.Participator)
-                        .WithMany(p => p.ParticipatorArmors)
-                        .HasForeignKey(pa => pa.ParticipatorId),
-                    l => l
-                        .HasOne(pa => pa.Armor)
-                        .WithMany(a => a.ParticipatorArmors)
-                        .HasForeignKey(pa => pa.ArmorId)
-                );
-
-            // Many to Many Relationship of Armor and InventoryEntry
-            modelBuilder.Entity<Armor>()
-                .HasMany(a => a.InventoryEntries)
-                .WithMany(ie => ie.Armors)
-                .UsingEntity<ArmorCraftingIngredient>(
-                    "ArmorCraftingIngredient",
-                    l => l
-                        .HasOne(aci => aci.InventoryEntry)
-                        .WithMany(ie => ie.ArmorCraftingIngredients)
-                        .HasForeignKey(aci => aci.InventoryEntryId),
-                    r => r
-                        .HasOne(aci => aci.Armor)
-                        .WithMany(a => a.ArmorCraftingIngredients)
-                        .HasForeignKey(aci => aci.ArmorId)
-                );
-            #endregion
-
-            #region Weapon
-            // many to one relationship of Inventory Entry and Game Extension
-            modelBuilder.Entity<Weapon>()
-                .HasOne(w => w.GameExtension)
-                .WithMany()
-                .HasForeignKey(w => w.GameExtensionId);
-
-            modelBuilder.Entity<Weapon>()
-                .HasOne(w => w.WeaponCategory)
-                .WithMany()
-                .HasForeignKey(w => w.WeaponCategoryId);
-
-            modelBuilder.Entity<Weapon>()
-                .HasOne(w => w.WeaponType)
-                .WithMany()
-                .HasForeignKey(w => w.WeaponTypeId);
-
-            modelBuilder.Entity<Weapon>()
-                .HasOne(w => w.Predecessor)
-                .WithMany()
-                .HasForeignKey(w => w.PredecessorId);
-
-            // Many to Many Relationship of Weapon and Participator
-            modelBuilder.Entity<Weapon>()
-                .HasMany(w => w.Participators)
-                .WithMany(p => p.Weapons)
-                .UsingEntity<ParticipatorWeapon>(
-                    "ParticipatorWeapon",
-                    l => l
-                        .HasOne(pw => pw.Participator)
-                        .WithMany(p => p.ParticipatorWeapons)
-                        .HasForeignKey(pw => pw.ParticipatorId),
-                    r => r
-                        .HasOne(pw => pw.Weapon)
-                        .WithMany(w => w.ParticipatorWeapons)
-                        .HasForeignKey(pw => pw.WeaponId)
-                );
-
-            // Many to Many Relationship of Weapon and InventoryEntry
-            modelBuilder.Entity<Weapon>()
-                .HasMany(w => w.InventoryEntries)
-                .WithMany(ie => ie.Weapons)
-                .UsingEntity<WeaponCraftingIngredient>(
-                    "WeaponCraftingIngredient",
-                    l => l
-                        .HasOne(wci => wci.InventoryEntry)
-                        .WithMany(ie => ie.WeaponCraftingIngredients)
-                        .HasForeignKey(wci => wci.InventoryEntryId),
-                    r => r
-                        .HasOne(wci => wci.Weapon)
-                        .WithMany(w => w.WeaponCraftingIngredients)
-                        .HasForeignKey(wci => wci.WeaponId)
-                );
-            #endregion
-
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Category>(entity =>
+            {
+                entity.Property(c => c.Type).IsRequired();
+                entity.HasOne(c => c.Monster)
+                    .WithOne(m => m.Category)
+                    .HasForeignKey<Monster>(m => m.CategoryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(c => c.MiscCategory)
+                    .WithOne(m => m.Category)
+                    .HasForeignKey<MiscCategory>(m => m.CategoryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(c => c.ArmorSet)
+                    .WithOne(a => a.Category)
+                    .HasForeignKey<ArmorSet>(a => a.CategoryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<WeaponType>().HasData(
+                new WeaponType { Id = 1, Name = "Great Sword" },
+                new WeaponType { Id = 2, Name = "Long Sword" },
+                new WeaponType { Id = 3, Name = "Sword and Shield" },
+                new WeaponType { Id = 4, Name = "Dual Blades" },
+                new WeaponType { Id = 5, Name = "Hammer" },
+                new WeaponType { Id = 6, Name = "Hunting Horn" },
+                new WeaponType { Id = 7, Name = "Lance" },
+                new WeaponType { Id = 8, Name = "Gunlance" },
+                new WeaponType { Id = 9, Name = "Switch Axe" },
+                new WeaponType { Id = 10, Name = "Charge Blade" },
+                new WeaponType { Id = 11, Name = "Insect Glaive" },
+                new WeaponType { Id = 12, Name = "Light Bowgun" },
+                new WeaponType { Id = 13, Name = "Heavy Bowgun" },
+                new WeaponType { Id = 14, Name = "Bow" });
+
+            modelBuilder.Entity<Monster>(entity =>
+            {
+                entity.HasKey(m => m.CategoryId);
+                entity.HasOne(m => m.EvolutionParent)
+                    .WithMany(m => m.Evolutions)
+                    .HasForeignKey(m => m.EvolutionOf)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<MiscCategory>()
+                .HasKey(m => m.CategoryId);
+
+            modelBuilder.Entity<ArmorSet>(entity =>
+            {
+                entity.HasKey(a => a.Id);
+                entity.HasIndex(a => a.CategoryId).IsUnique();
+                entity.HasOne(a => a.Bonus)
+                    .WithMany(b => b.ArmorSets)
+                    .HasForeignKey(a => a.BonusId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<GameExtensionCategory>(entity =>
+            {
+                entity.HasKey(x => new { x.GameExtensionId, x.CategoryId });
+                entity.HasOne(x => x.GameExtension)
+                    .WithMany(e => e.Categories)
+                    .HasForeignKey(x => x.GameExtensionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(x => x.Category)
+                    .WithMany(c => c.GameExtensions)
+                    .HasForeignKey(x => x.CategoryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<GameExtensionMiscMaterial>(entity =>
+            {
+                entity.HasKey(x => new { x.GameExtensionId, x.MiscellaneousMaterialId });
+                entity.HasOne(x => x.GameExtension)
+                    .WithMany(e => e.MiscMaterials)
+                    .HasForeignKey(x => x.GameExtensionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(x => x.MiscellaneousMaterial)
+                    .WithMany(m => m.GameExtensions)
+                    .HasForeignKey(x => x.MiscellaneousMaterialId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<GameExtensionWeaponType>(entity =>
+            {
+                entity.HasKey(x => new { x.GameExtensionId, x.WeaponTypeId });
+                entity.HasOne(x => x.GameExtension)
+                    .WithMany(e => e.WeaponTypes)
+                    .HasForeignKey(x => x.GameExtensionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(x => x.WeaponType)
+                    .WithMany(w => w.GameExtensions)
+                    .HasForeignKey(x => x.WeaponTypeId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Material>(entity =>
+            {
+                entity.Property(m => m.Type).IsRequired();
+                entity.HasOne(m => m.Icon)
+                    .WithMany(i => i.Materials)
+                    .HasForeignKey(m => m.IconId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<MonsterMaterial>(entity =>
+            {
+                entity.HasKey(m => m.MaterialId);
+                entity.HasIndex(m => new { m.MonsterId, m.BaseMonsterMaterialId }).IsUnique();
+                entity.HasOne(m => m.Material)
+                    .WithMany(m => m.MonsterMaterials)
+                    .HasForeignKey(m => m.MaterialId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.Monster)
+                    .WithMany(m => m.Materials)
+                    .HasForeignKey(m => m.MonsterId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.BaseMonsterMaterial)
+                    .WithMany(m => m.MonsterMaterials)
+                    .HasForeignKey(m => m.BaseMonsterMaterialId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<SharedMonsterMaterial>(entity =>
+            {
+                entity.HasKey(m => m.MaterialId);
+                entity.HasOne(m => m.Material)
+                    .WithMany(m => m.SharedMonsterMaterial)
+                    .HasForeignKey(m => m.MaterialId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<MonsterSharedMonsterMaterial>(entity =>
+            {
+                entity.HasKey(m => new { m.MonsterId, m.SharedMonsterMaterialId });
+                entity.HasOne(m => m.Monster)
+                    .WithMany(m => m.SharedMaterials)
+                    .HasForeignKey(m => m.MonsterId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.SharedMonsterMaterial)
+                    .WithMany(m => m.Monsters)
+                    .HasForeignKey(m => m.SharedMonsterMaterialId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<MiscMaterial>(entity =>
+            {
+                entity.HasKey(m => m.MaterialId);
+                entity.HasOne(m => m.Material)
+                    .WithMany(m => m.MiscMaterials)
+                    .HasForeignKey(m => m.MaterialId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.MiscCategory)
+                    .WithMany(c => c.Materials)
+                    .HasForeignKey(m => m.MiscCategoryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Weapon>(entity =>
+            {
+                entity.HasKey(w => w.Id);
+                entity.HasOne(w => w.Category)
+                    .WithMany()
+                    .HasForeignKey(w => w.CategoryId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(w => w.WeaponType)
+                    .WithMany()
+                    .HasForeignKey(w => w.WeaponTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(w => w.Predecessor)
+                    .WithMany()
+                    .HasForeignKey(w => w.PredecessorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<WeaponMaterial>(entity =>
+            {
+                entity.HasKey(m => new { m.WeaponId, m.MaterialId });
+                entity.Property(m => m.Quantity).HasDefaultValue(0);
+                entity.HasOne(m => m.Weapon)
+                    .WithMany(w => w.Materials)
+                    .HasForeignKey(m => m.WeaponId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.Material)
+                    .WithMany(m => m.WeaponMaterials)
+                    .HasForeignKey(m => m.MaterialId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Armor>(entity =>
+            {
+                entity.HasKey(a => a.Id);
+                entity.HasOne(a => a.ArmorSet)
+                    .WithMany(s => s.Armors)
+                    .HasForeignKey(a => a.ArmorSetId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(a => a.Bonus)
+                    .WithMany(b => b.Armors)
+                    .HasForeignKey(a => a.BonusId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<ArmorMaterial>(entity =>
+            {
+                entity.HasKey(m => new { m.ArmorId, m.MaterialId });
+                entity.Property(m => m.Quantity).HasDefaultValue(0);
+                entity.HasOne(m => m.Armor)
+                    .WithMany(a => a.Materials)
+                    .HasForeignKey(m => m.ArmorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.Material)
+                    .WithMany(m => m.ArmorMaterials)
+                    .HasForeignKey(m => m.MaterialId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Hunter>(entity =>
+            {
+                entity.HasKey(h => h.Id);
+                entity.HasOne(h => h.User)
+                    .WithMany()
+                    .HasForeignKey(h => h.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(h => h.Session)
+                    .WithMany(s => s.Hunters)
+                    .HasForeignKey(h => h.SessionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(h => h.WeaponType)
+                    .WithMany()
+                    .HasForeignKey(h => h.WeaponTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<HunterMaterial>(entity =>
+            {
+                entity.HasKey(m => new { m.HunterId, m.MaterialId });
+                entity.Property(m => m.Quantity).HasDefaultValue(0);
+                entity.HasOne(m => m.Hunter).WithMany(h => h.Materials).HasForeignKey(m => m.HunterId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(m => m.Material).WithMany(m => m.HunterMaterials).HasForeignKey(m => m.MaterialId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<HunterWeapon>(entity =>
+            {
+                entity.HasKey(w => new { w.HunterId, w.WeaponId });
+                entity.Property(w => w.Quantity).HasDefaultValue(0);
+                entity.HasOne(w => w.Hunter).WithMany(h => h.Weapons).HasForeignKey(w => w.HunterId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(w => w.Weapon).WithMany().HasForeignKey(w => w.WeaponId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<HunterArmor>(entity =>
+            {
+                entity.HasKey(a => new { a.HunterId, a.ArmorId });
+                entity.Property(a => a.Quantity).HasDefaultValue(0);
+                entity.HasOne(a => a.Hunter).WithMany(h => h.Armors).HasForeignKey(a => a.HunterId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(a => a.Armor).WithMany().HasForeignKey(a => a.ArmorId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<LootTable>(entity =>
+            {
+                entity.HasKey(l => new { l.MonsterId, l.Difficulty });
+                entity.Property(l => l.Difficulty).HasDefaultValue(1);
+                entity.HasOne(l => l.Monster)
+                    .WithMany(m => m.LootTables)
+                    .HasForeignKey(l => l.MonsterId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                ConfigureLootMaterial(entity, nameof(LootTable.One));
+                ConfigureLootMaterial(entity, nameof(LootTable.Two));
+                ConfigureLootMaterial(entity, nameof(LootTable.Three));
+                ConfigureLootMaterial(entity, nameof(LootTable.Four));
+                ConfigureLootMaterial(entity, nameof(LootTable.Five));
+                ConfigureLootMaterial(entity, nameof(LootTable.Six));
+                ConfigureLootMaterial(entity, nameof(LootTable.Seven));
+                ConfigureLootMaterial(entity, nameof(LootTable.Eight));
+                ConfigureLootMaterial(entity, nameof(LootTable.Nine));
+                ConfigureLootMaterial(entity, nameof(LootTable.Ten));
+                ConfigureLootMaterial(entity, nameof(LootTable.Eleven));
+                ConfigureLootMaterial(entity, nameof(LootTable.Twelve));
+                ConfigureLootMaterial(entity, nameof(LootTable.HeadBroken));
+                ConfigureLootMaterial(entity, nameof(LootTable.LegBroken));
+                ConfigureLootMaterial(entity, nameof(LootTable.TailBroken));
+            });
+        }
+
+        private static void ConfigureLootMaterial(EntityTypeBuilder<LootTable> entity, string property)
+        {
+            entity.HasOne<Material>()
+                .WithMany()
+                .HasForeignKey(property)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

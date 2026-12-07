@@ -1,21 +1,17 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace MHWApp.Library.Model
+﻿namespace MHWApp.Library.Model
 {
     public class Session
     {
         public required int Id { get; set; }
 
-        [Required]
         public required string Name { get; set; }
 
-        [Required]
-        public required string Date { get; set; }
+        public DateTime? Date { get; set; }
 
-        [Required]
-        public required int MaxDays { get; set; }
+        public int? MaxDays { get; set; }
 
-        [Required]
-        public required int DayCount { get; set; }
+        public int DayCount { get; set; } = 0;
+
+        public ICollection<Hunter> Hunters { get; set; } = [];
     }
 }

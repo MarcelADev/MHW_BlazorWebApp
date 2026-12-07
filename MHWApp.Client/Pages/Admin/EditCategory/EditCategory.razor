@@ -30,19 +30,14 @@
 					<InputText id="category-name" @bind-Value="Model!.Name"></InputText>
 				</div>
 
-				<div class="form__field-checkbox">
-					<InputCheckbox id="category-inventory" @bind-Value="Model.IsInventoryCategory"></InputCheckbox>
-					<label for="category-inventory">Inventory Category</label>
-				</div>
-
-				<div class="form__field-checkbox">
-					<InputCheckbox id="category-weapon" @bind-Value="Model.IsWeaponCategory"></InputCheckbox>
-					<label for="category-weapon">Weapon Category</label>
-				</div>
-
-				<div class="form__field-checkbox">
-					<InputCheckbox id="category-armor" @bind-Value="Model.IsArmorCategory"></InputCheckbox>
-					<label for="category-armor">Armor Category</label>
+				<div class="form__field">
+					<label for="category-type">Type</label>
+					<InputSelect id="category-type" @bind-Value="Model.Type">
+						@foreach (CategoryType type in Enum.GetValues<CategoryType>())
+						{
+							<option value="@type">@type</option>
+						}
+					</InputSelect>
 				</div>
 
 				<div class="form__field form__button">
@@ -143,10 +138,8 @@
 				{ 
 					Id = 0,
 					Name = Model!.Name,
+					Type = Model.Type,
 				},
-				IsInventoryEntry = Model.IsInventoryCategory,
-				IsWeapon = Model.IsWeaponCategory,
-				IsArmor = Model.IsArmorCategory,
 			};
 
 		try
