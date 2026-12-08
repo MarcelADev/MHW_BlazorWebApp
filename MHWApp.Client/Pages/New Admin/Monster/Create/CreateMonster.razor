@@ -1,0 +1,132 @@
+﻿@page "/admin/monster/create"
+@using MHWApp.Client.GeneralComponents.CustomInput
+@using MHWApp.Client.GeneralComponents.CustomInput.Select.MultiSelect
+@using MHWApp.Client.GeneralComponents.CustomInput.Select.SingleSelect
+@using MHWApp.Client.Provider.NewProviders
+@using MHWApp.Library.Exceptions
+@using MHWApp.Library.Model
+@inject GeneralProvider<GameExtension> gameExtensionProvider
+@implements IDisposable
+<h1>Create Monster</h1>
+
+if(isLoading)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <EditForm EditContext="editContext" FormName="create" OnValidSubmit="Submit">
+
+        <CustomInputText id="create-category-name" Label="Name" @bind-Value="FormModel!.Name" />
+
+        <SingleSelect Label="Choose Game Extension"
+                      Placeholder="Game Extension"
+                      T="GameExtension"
+                      Options="gameExtensions"
+                      OptionNameMapper="(GameExtension ge) => ge.Name"
+                      OptionValueMapper="(GameExtension ge) => ge.Id"
+                      Disabled="FormModel.DisableGameExtensionSelect"
+                      @bind-Value="FormModel.GameExtension" />
+
+        <MultiSelect Label="Choose the base materials the monster can drop"
+            Placeholder="Base Materials"
+            T="BaseMonsterMaterial"
+            Options="FormModel.BaseMonsterMaterials"
+            OptionNameMapper="(BaseMonsterMaterial material) => material.Name"
+            OptionValueMapper="(BaseMonsterMaterial material) => material.Id"
+            Disabled="FormModel.DisableBaseMonsterMaterialMultiSelect"
+            @bind-Value="FormModel.SelectedBaseMonsterMaterials" />
+    </EditForm>
+}
+
+@code {
+    private bool isLoading = true;
+    private bool validateOnlyModified = true;
+    private EditContext? editContext;
+    private ValidationMessageStore? _messageStore;
+    private List<GameExtension> gameExtensions = [];
+
+    [SupplyParameterFromForm]
+    private CresteMonsterFormModel? FormModel { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        gameExtensions = await GetGameExtensions();
+
+        FormModel ??= new CresteMonsterFormModel();
+        editContext = new(FormModel);
+        editContext.OnFieldChanged += HandleFieldChanged;
+
+        isLoading = false;
+    }
+
+    private async Task<List<GameExtension>> GetGameExtensions()
+    {
+        try
+        {
+            return await gameExtensionProvider.GetListAsync("/gameextensions");
+        }
+        catch (EntityWasNullException)
+        {
+
+        }
+        catch (UnexpectedResponseException)
+        {
+
+        }
+        return [];
+    }
+
+    private void HandleFieldChanged(object? sender, FieldChangedEventArgs e)
+    {
+        if (editContext is null || FormModel is null) return;
+
+        // if (FormModel.UnexpectedResponseFlag)
+        // {
+        //     FormModel.UnexpectedResponseFlag = false;
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+        // // Trigger validation when name textbox got a change
+        // else if (e.FieldIdentifier.FieldName is nameof(FormModel.Name))
+        // {
+        //     if (FormModel.EntityAlreadyExistsFlag) FormModel.EntityAlreadyExistsFlag = false;
+
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+        // // Trigger validation when game extension select got a change
+        // else if (e.FieldIdentifier.FieldName is nameof(FormModel.GeneralGameExtension))
+        // {
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+        // // Trigger validation when alternative prefix textbox got a change
+        // else if (e.FieldIdentifier.FieldName is nameof(FormModel.CustomArmorPrefix))
+        // {
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+        // // Trigger validation when helmet textbox got a change
+        // else if (e.FieldIdentifier.FieldName is nameof(FormModel.HelmetSuffix))
+        // {
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+        // // Trigger validation when mail textbox got a change
+        // else if (e.FieldIdentifier.FieldName is nameof(FormModel.MailSuffix))
+        // {
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+        // // Trigger validation when greaves textbox got a change
+        // else if (e.FieldIdentifier.FieldName is nameof(FormModel.GreavesSuffix))
+        // {
+        //     Utils.ManualModelValidator.ValidateModel(editContext, FormModel, _messageStore!, onlyModified: validateOnlyModified);
+        // }
+    }
+
+    private void Submit()
+    {
+        //TODO
+    }
+
+    public void Dispose()
+    {
+        if (editContext is not null) editContext.OnFieldChanged -= HandleFieldChanged;
+    }
+}

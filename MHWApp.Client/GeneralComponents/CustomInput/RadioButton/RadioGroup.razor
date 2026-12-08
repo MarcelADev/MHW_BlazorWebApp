@@ -1,0 +1,53 @@
+﻿<CascadingValue Value="_context">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="form__radio-group-label">
+            @Label
+        </label>
+    }
+
+    <div class="radio-group" role="radiogroup">
+        @ChildContent
+    </div>
+</CascadingValue>
+
+<p>Value: @Value</p>
+
+@code {
+    private string? _guid;
+    private RadioGroupContext _context = default!;
+
+    private string Guid => _guid ??=
+        Convert.ToHexStringLower(
+            System.Guid.NewGuid().ToByteArray());
+
+    private string GroupName => $"radio-group-{Guid}";
+
+    [Parameter]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public int? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<int?> ValueChanged { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _context = new RadioGroupContext
+        {
+            GroupName = GroupName,
+            Value = Value,
+            ValueChanged = ValueChanged
+        };
+    }
+
+    protected override void OnParametersSet()
+    {
+        _context.Value = Value;
+        _context.ValueChanged = ValueChanged;
+    }
+}

@@ -1,5 +1,6 @@
 ﻿@page "/admin/category/create"
 @using MHWApp.Client.GeneralComponents.Buttons
+@using MHWApp.Client.GeneralComponents.CustomInput.RadioButton
 @using MHWApp.Client.GeneralComponents.CustomInput.Select.MultiSelect
 @using MHWApp.Client.GeneralComponents.CustomInput.Select.SingleSelect
 @using MHWApp.Client.HubConnections
@@ -19,6 +20,18 @@
 {
     <EditForm EditContext="editContext" FormName="create" OnValidSubmit="Submit">
 
+       <RadioGroup Label="Choose an option" Value="2">
+           <RadioButton Label="Option 1" OptionValue="1"></RadioButton>
+           <RadioButton Label="Option 2" OptionValue="2"></RadioButton>
+           <RadioButton Label="Option 3" OptionValue="3"></RadioButton>
+       </RadioGroup>
+
+       <RadioGroup>
+            <RadioButton Label="Option 1" />
+            <RadioButton Label="Option 2" />
+            <RadioButton Label="Option 3" />
+       </RadioGroup>
+        
         <CustomInputText id="create-category-name" Label="Name" @bind-Value="FormModel!.Name" />
 
         <SingleSelect Label="Choose general Game Extension"
@@ -280,7 +293,6 @@
     {
         _dotNetRef?.Dispose();
         
-        if (editContext is not null)
-            editContext.OnFieldChanged -= HandleFieldChanged;
+        
     }
 }

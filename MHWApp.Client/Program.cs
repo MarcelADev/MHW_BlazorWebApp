@@ -10,6 +10,7 @@ using MHWApp.Client.Services;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using MHWApp.Client.Provider.Interfaces;
 using MHWApp.Client.Services.Interfaces;
+using MHWApp.Client.Provider.NewProviders;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -66,6 +67,7 @@ builder.Services.AddScoped<GameExtensionProvider>();
 builder.Services.AddScoped<ArmorProvider>();
 builder.Services.AddScoped<CategoryArmorInventoryEntryProvider>();
 builder.Services.AddScoped<IImageProvider, ImageProvider>();
+builder.Services.AddScoped(typeof(GeneralProvider<>));
 //Services
 builder.Services.AddScoped<IGlobalAlertService, GlobalAlertService>();
 builder.Services.AddScoped<IScreenSizeService, ScreenSizeService>();

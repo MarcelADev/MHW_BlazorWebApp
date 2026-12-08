@@ -1,3 +1,5 @@
+using MHWApp.Library.Model.Interface;
+
 namespace MHWApp.Library.Model
 {
     public class BaseMonsterMaterial

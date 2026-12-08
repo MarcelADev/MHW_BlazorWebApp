@@ -1,8 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using MHWApp.Library.Model.Interface;
+using System.ComponentModel.DataAnnotations;
 
 namespace MHWApp.Library.Model
 {
-    public class GameExtension
+    public class GameExtension : IName
     {
         public required int Id { get; set; }
 

@@ -1,0 +1,41 @@
+﻿.toggle-container__wrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: hidden;
+    transition: grid-template-rows 0.3s ease-in-out;
+}
+
+    .toggle-container__wrapper.overflow-visible {
+        overflow: visible;
+    }
+
+    .toggle-container__wrapper.open {
+        grid-template-rows: 1fr;
+    }
+
+    .toggle-container__wrapper.close {
+        grid-template-rows: 0fr;
+        overflow: hidden;
+    }
+
+.toggle-container__content {
+
+    --margin: 5px;
+
+    min-height: 0;
+    border-left: 2px solid var(--button__primary-color);
+    margin: 0 0 0 5px;
+    padding: 0 0 0 var(--general__margin);
+    transition: padding 0.3s ease-in-out,
+                margin-top 0.3s ease-in-out;
+}
+
+.toggle-container__wrapper.open .toggle-container__content {
+    padding: calc(var(--general__margin) / 2) 0 calc(var(--general__margin) / 2) var(--general__margin);
+    margin-top: calc(var(--general__margin) / 2);
+}
+
+.toggle-container__wrapper.close .toggle-container__content {
+    margin: 0 0 0 5px;
+    padding: 0 0 0 var(--general__margin);
+}

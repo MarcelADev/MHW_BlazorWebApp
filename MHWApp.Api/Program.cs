@@ -1,11 +1,9 @@
 using MHWApp.Api.Data;
+using MHWApp.Api.Endpoint;
 using MHWApp.Api.Hubs;
 using MHWApp.Api.Provider;
-using MHWApp.Library;
 using MHWApp.Library.DTO;
-using MHWApp.Library.DTO.Create.Category_Armor_InventoryEntry;
 using MHWApp.Library.DTO.Identity;
-using MHWApp.Library.DTO.Images;
 using MHWApp.Library.Enums;
 using MHWApp.Library.Model;
 using Microsoft.AspNetCore.Identity;
@@ -13,13 +11,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using System.Net;
-using System.Runtime.CompilerServices;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using static MHWApp.Library.StaticVariables;
+using static MHWApp.Api.Endpoint.GenericEndpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -306,7 +301,7 @@ app.MapGet("/roles", (ClaimsPrincipal user) =>
 }).RequireAuthorization();
 #endregion
 
-#region Endpoint: Images
+#region Endpoint: Images old
 
 app.MapGet("/images/{fileName}", async (AppDbContext dbContext, IWebHostEnvironment webHostEnvironment, ClaimsPrincipal user, string fileName) =>
 {
@@ -327,7 +322,7 @@ app.MapGet("/images/{fileName}", async (AppDbContext dbContext, IWebHostEnvironm
 
 #endregion
 
-#region Endpoint: Session
+#region Endpoint: Session old
 
 app.MapGet("/sessions", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 {
@@ -384,7 +379,7 @@ app.MapDelete("/sessions/{id}", async (AppDbContext dbContext, ClaimsPrincipal u
 
 #endregion
 
-#region Endpoint: Player
+#region Endpoint: Player Old
 
 app.MapGet("/players", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 {
@@ -404,18 +399,7 @@ app.MapGet("/players", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 
 #endregion
 
-#region Endpoint: Participator
-
-#endregion
-
-#region Endpoint: Participator Inventory Entry
-
-#endregion
-
-#region Endpoint: Category + Armor + InventoryEntry
-#endregion
-
-#region Endpoint: Category
+#region Endpoint: Category old
 
 app.MapGet("/categories", async (AppDbContext dbContext, ClaimsPrincipal user) =>
 {
@@ -483,52 +467,66 @@ app.MapDelete("/categories/{id}", async (AppDbContext dbContext, ClaimsPrincipal
 
 #endregion
 
-#region Endpoint: Game Extension
+#region Endpoint: Game Extension old
 
-app.MapGet("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user) =>
-{
-    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
-    return Results.Ok(await dbContext.GameExtensions
-        .Include(e => e.Categories).ThenInclude(x => x.Category)
-        .ToListAsync());
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+//app.MapGet("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user) =>
+//{
+//    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+//    return Results.Ok(await dbContext.GameExtensions
+//        .Include(e => e.Categories).ThenInclude(x => x.Category)
+//        .ToListAsync());
+//}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapPost("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user, GameExtension extension) =>
-{
-    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
-    if (await dbContext.GameExtensions.AnyAsync(e => e.Name == extension.Name)) return Results.Conflict();
+//app.MapPost("/gameextensions", async (AppDbContext dbContext, ClaimsPrincipal user, GameExtension extension) =>
+//{
+//    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+//    if (await dbContext.GameExtensions.AnyAsync(e => e.Name == extension.Name)) return Results.Conflict();
 
-    await dbContext.GameExtensions.AddAsync(extension);
-    await dbContext.SaveChangesAsync();
-    return Results.Created($"/gameextensions/{extension.Id}", extension);
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+//    await dbContext.GameExtensions.AddAsync(extension);
+//    await dbContext.SaveChangesAsync();
+//    return Results.Created($"/gameextensions/{extension.Id}", extension);
+//}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapPost("/gameextensions/{gameExtensionId:int}/categories/{categoryId:int}", async (AppDbContext dbContext, ClaimsPrincipal user, int gameExtensionId, int categoryId) =>
-{
-    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
-    if (!await dbContext.GameExtensions.AnyAsync(e => e.Id == gameExtensionId) ||
-        !await dbContext.Categories.AnyAsync(c => c.Id == categoryId)) return Results.NotFound();
-    if (await dbContext.GameExtensionCategories.AnyAsync(x => x.GameExtensionId == gameExtensionId && x.CategoryId == categoryId)) return Results.Conflict();
+//app.MapPost("/gameextensions/{gameExtensionId:int}/categories/{categoryId:int}", async (AppDbContext dbContext, ClaimsPrincipal user, int gameExtensionId, int categoryId) =>
+//{
+//    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+//    if (!await dbContext.GameExtensions.AnyAsync(e => e.Id == gameExtensionId) ||
+//        !await dbContext.Categories.AnyAsync(c => c.Id == categoryId)) return Results.NotFound();
+//    if (await dbContext.GameExtensionCategories.AnyAsync(x => x.GameExtensionId == gameExtensionId && x.CategoryId == categoryId)) return Results.Conflict();
 
-    await dbContext.GameExtensionCategories.AddAsync(new GameExtensionCategory
-    {
-        GameExtensionId = gameExtensionId,
-        CategoryId = categoryId
-    });
-    await dbContext.SaveChangesAsync();
-    return Results.Created($"/gameextensions/{gameExtensionId}/categories/{categoryId}", null);
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+//    await dbContext.GameExtensionCategories.AddAsync(new GameExtensionCategory
+//    {
+//        GameExtensionId = gameExtensionId,
+//        CategoryId = categoryId
+//    });
+//    await dbContext.SaveChangesAsync();
+//    return Results.Created($"/gameextensions/{gameExtensionId}/categories/{categoryId}", null);
+//}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
 
-app.MapDelete("/gameextensions/{gameExtensionId:int}/categories/{categoryId:int}", async (AppDbContext dbContext, ClaimsPrincipal user, int gameExtensionId, int categoryId) =>
-{
-    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
-    var relation = await dbContext.GameExtensionCategories.FindAsync(gameExtensionId, categoryId);
-    if (relation is null) return Results.NotFound();
+//app.MapDelete("/gameextensions/{gameExtensionId:int}/categories/{categoryId:int}", async (AppDbContext dbContext, ClaimsPrincipal user, int gameExtensionId, int categoryId) =>
+//{
+//    if (user.FindFirst(ClaimTypes.NameIdentifier) is null) return Results.Unauthorized();
+//    var relation = await dbContext.GameExtensionCategories.FindAsync(gameExtensionId, categoryId);
+//    if (relation is null) return Results.NotFound();
 
-    dbContext.GameExtensionCategories.Remove(relation);
-    await dbContext.SaveChangesAsync();
-    return Results.NoContent();
-}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+//    dbContext.GameExtensionCategories.Remove(relation);
+//    await dbContext.SaveChangesAsync();
+//    return Results.NoContent();
+//}).RequireAuthorization(policy => policy.RequireRole("Master", "Admin"));
+
+#endregion
+
+#region:  Generic Endpoints
+
+// Generic endpoints for GameExtension
+app.MapGetGenericList("/gameextensions", db => db.GameExtensions, "Master", "Admin");
+app.MapGetGenericById("/gameextensions/{id:int}", db => db.GameExtensions, "Master", "Admin");
+app.MapPostGeneric("/gameextensions", db => db.GameExtensions, "Master", "Admin");
+app.MapPutGeneric("/gameextensions/{id:int}", db => db.GameExtensions, "Master", "Admin");
+app.MapDeleteGeneric("/gameextensions/{id:int}", db => db.GameExtensions, "Master", "Admin");
+
+// Generic endpoints for BaseMonsterMaterial
+app.MapGetGenericList("/basemonstermaterials", db => db.BaseMonsterMaterials, "Master", "Admin");
 
 #endregion
 
